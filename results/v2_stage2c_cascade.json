@@ -1,0 +1,5064 @@
+{
+  "cascades": {
+    "A0_OrigCREPE__to__medgemma2_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.02905,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.1433,
+              "llm_call_rate": 0.8567,
+              "sys_mae": 0.20939,
+              "full6_mae": 0.20939,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.0,
+                "ci95": [
+                  -0.00205,
+                  0.00198
+                ],
+                "upper_95_noninf": 0.00165,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.9858
+              },
+              "om_mae": 0.39559,
+              "om_cost5_std": 0.9788,
+              "om_cost5_q833": 0.9103,
+              "tau_b": 0.5267,
+              "rho": 0.6572,
+              "macro_ap": 0.6194,
+              "micro_ap": 0.5827,
+              "macro_f1_t05": 0.4162,
+              "micro_f1_t05": 0.4773
+            },
+            "mimic_300": {
+              "accept_rate": 0.07,
+              "llm_call_rate": 0.93,
+              "sys_mae": 0.22535,
+              "full6_mae": 0.22691,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00157,
+                "ci95": [
+                  -0.00466,
+                  0.00121
+                ],
+                "upper_95_noninf": 0.00074,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.2818
+              },
+              "om_mae": 0.45011,
+              "om_cost5_std": 1.6955,
+              "om_cost5_q833": 1.3976,
+              "tau_b": 0.6855,
+              "rho": 0.826,
+              "macro_ap": 0.6747,
+              "micro_ap": 0.7657,
+              "macro_f1_t05": 0.4442,
+              "micro_f1_t05": 0.5417
+            },
+            "radevalx_100": {
+              "accept_rate": 0.01,
+              "llm_call_rate": 0.99,
+              "sys_mae": 0.23875,
+              "full6_mae": 0.23826,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00049,
+                "ci95": [
+                  0.0,
+                  0.00147
+                ],
+                "upper_95_noninf": 0.00147,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.7486
+              },
+              "om_mae": 0.58714,
+              "om_cost5_std": 1.5867,
+              "om_cost5_q833": 1.3249,
+              "tau_b": 0.6941,
+              "rho": 0.8478,
+              "macro_ap": 0.8276,
+              "micro_ap": 0.864,
+              "macro_f1_t05": 0.4592,
+              "micro_f1_t05": 0.7099,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 29,
+                "TN": 15,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6588,
+                "f1": 0.7943,
+                "specificity": 0.3409,
+                "alert_rate": 0.85
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.04457,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.2883,
+              "llm_call_rate": 0.7117,
+              "sys_mae": 0.21176,
+              "full6_mae": 0.20939,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00237,
+                "ci95": [
+                  -0.00038,
+                  0.00509
+                ],
+                "upper_95_noninf": 0.00465,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0912
+              },
+              "om_mae": 0.3917,
+              "om_cost5_std": 0.9749,
+              "om_cost5_q833": 0.9111,
+              "tau_b": 0.5184,
+              "rho": 0.6483,
+              "macro_ap": 0.6014,
+              "micro_ap": 0.5737,
+              "macro_f1_t05": 0.428,
+              "micro_f1_t05": 0.4847
+            },
+            "mimic_300": {
+              "accept_rate": 0.1533,
+              "llm_call_rate": 0.8467,
+              "sys_mae": 0.22577,
+              "full6_mae": 0.22691,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00114,
+                "ci95": [
+                  -0.00539,
+                  0.00262
+                ],
+                "upper_95_noninf": 0.00209,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.59
+              },
+              "om_mae": 0.45281,
+              "om_cost5_std": 1.6893,
+              "om_cost5_q833": 1.386,
+              "tau_b": 0.6818,
+              "rho": 0.8228,
+              "macro_ap": 0.6659,
+              "micro_ap": 0.7599,
+              "macro_f1_t05": 0.4524,
+              "micro_f1_t05": 0.5528
+            },
+            "radevalx_100": {
+              "accept_rate": 0.04,
+              "llm_call_rate": 0.96,
+              "sys_mae": 0.24361,
+              "full6_mae": 0.23826,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00535,
+                "ci95": [
+                  0.00049,
+                  0.012
+                ],
+                "upper_95_noninf": 0.01074,
+                "passes_ni_0010": false,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0404
+              },
+              "om_mae": 0.60444,
+              "om_cost5_std": 1.604,
+              "om_cost5_q833": 1.3422,
+              "tau_b": 0.6716,
+              "rho": 0.8277,
+              "macro_ap": 0.8234,
+              "micro_ap": 0.8561,
+              "macro_f1_t05": 0.4581,
+              "micro_f1_t05": 0.7072,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 29,
+                "TN": 15,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6588,
+                "f1": 0.7943,
+                "specificity": 0.3409,
+                "alert_rate": 0.85
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.05492,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.3717,
+              "llm_call_rate": 0.6283,
+              "sys_mae": 0.21036,
+              "full6_mae": 0.20939,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00097,
+                "ci95": [
+                  -0.00248,
+                  0.00444
+                ],
+                "upper_95_noninf": 0.00389,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.5792
+              },
+              "om_mae": 0.38305,
+              "om_cost5_std": 0.9705,
+              "om_cost5_q833": 0.9194,
+              "tau_b": 0.5204,
+              "rho": 0.65,
+              "macro_ap": 0.6009,
+              "micro_ap": 0.5799,
+              "macro_f1_t05": 0.4374,
+              "micro_f1_t05": 0.4949
+            },
+            "mimic_300": {
+              "accept_rate": 0.2333,
+              "llm_call_rate": 0.7667,
+              "sys_mae": 0.22523,
+              "full6_mae": 0.22691,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00168,
+                "ci95": [
+                  -0.00661,
+                  0.00295
+                ],
+                "upper_95_noninf": 0.00217,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.4946
+              },
+              "om_mae": 0.44167,
+              "om_cost5_std": 1.6287,
+              "om_cost5_q833": 1.3468,
+              "tau_b": 0.666,
+              "rho": 0.8066,
+              "macro_ap": 0.6618,
+              "micro_ap": 0.7562,
+              "macro_f1_t05": 0.4728,
+              "micro_f1_t05": 0.5692
+            },
+            "radevalx_100": {
+              "accept_rate": 0.2,
+              "llm_call_rate": 0.8,
+              "sys_mae": 0.25585,
+              "full6_mae": 0.23826,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.01759,
+                "ci95": [
+                  0.00579,
+                  0.02981
+                ],
+                "upper_95_noninf": 0.02778,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0036
+              },
+              "om_mae": 0.68258,
+              "om_cost5_std": 1.6553,
+              "om_cost5_q833": 1.4017,
+              "tau_b": 0.6329,
+              "rho": 0.7935,
+              "macro_ap": 0.7973,
+              "micro_ap": 0.8426,
+              "macro_f1_t05": 0.4765,
+              "micro_f1_t05": 0.7179,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 34,
+                "TN": 10,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6222,
+                "f1": 0.7671,
+                "specificity": 0.2273,
+                "alert_rate": 0.9
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.06495,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.455,
+              "llm_call_rate": 0.545,
+              "sys_mae": 0.2118,
+              "full6_mae": 0.20939,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00241,
+                "ci95": [
+                  -0.0015,
+                  0.00633
+                ],
+                "upper_95_noninf": 0.00569,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.2286
+              },
+              "om_mae": 0.3784,
+              "om_cost5_std": 0.9512,
+              "om_cost5_q833": 0.9039,
+              "tau_b": 0.5194,
+              "rho": 0.649,
+              "macro_ap": 0.5963,
+              "micro_ap": 0.5801,
+              "macro_f1_t05": 0.4435,
+              "micro_f1_t05": 0.5042
+            },
+            "mimic_300": {
+              "accept_rate": 0.3233,
+              "llm_call_rate": 0.6767,
+              "sys_mae": 0.2255,
+              "full6_mae": 0.22691,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00142,
+                "ci95": [
+                  -0.00782,
+                  0.0047
+                ],
+                "upper_95_noninf": 0.00369,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.6568
+              },
+              "om_mae": 0.43309,
+              "om_cost5_std": 1.5532,
+              "om_cost5_q833": 1.2983,
+              "tau_b": 0.6513,
+              "rho": 0.7961,
+              "macro_ap": 0.6528,
+              "micro_ap": 0.7495,
+              "macro_f1_t05": 0.4862,
+              "micro_f1_t05": 0.5916
+            },
+            "radevalx_100": {
+              "accept_rate": 0.3,
+              "llm_call_rate": 0.7,
+              "sys_mae": 0.2681,
+              "full6_mae": 0.23826,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02984,
+                "ci95": [
+                  0.01484,
+                  0.04501
+                ],
+                "upper_95_noninf": 0.0425,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.75006,
+              "om_cost5_std": 1.7163,
+              "om_cost5_q833": 1.4527,
+              "tau_b": 0.5695,
+              "rho": 0.7258,
+              "macro_ap": 0.7859,
+              "micro_ap": 0.8329,
+              "macro_f1_t05": 0.5126,
+              "micro_f1_t05": 0.7376,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 35,
+                "TN": 9,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6154,
+                "f1": 0.7619,
+                "specificity": 0.2045,
+                "alert_rate": 0.91
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.07916,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.5708,
+              "llm_call_rate": 0.4292,
+              "sys_mae": 0.2163,
+              "full6_mae": 0.20939,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00691,
+                "ci95": [
+                  0.00239,
+                  0.01145
+                ],
+                "upper_95_noninf": 0.01069,
+                "passes_ni_0010": false,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0038
+              },
+              "om_mae": 0.37924,
+              "om_cost5_std": 0.9469,
+              "om_cost5_q833": 0.9033,
+              "tau_b": 0.5112,
+              "rho": 0.6396,
+              "macro_ap": 0.5935,
+              "micro_ap": 0.5864,
+              "macro_f1_t05": 0.4465,
+              "micro_f1_t05": 0.5127
+            },
+            "mimic_300": {
+              "accept_rate": 0.45,
+              "llm_call_rate": 0.55,
+              "sys_mae": 0.23106,
+              "full6_mae": 0.22691,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00414,
+                "ci95": [
+                  -0.00387,
+                  0.01206
+                ],
+                "upper_95_noninf": 0.01076,
+                "passes_ni_0010": false,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.3088
+              },
+              "om_mae": 0.43044,
+              "om_cost5_std": 1.476,
+              "om_cost5_q833": 1.2743,
+              "tau_b": 0.6371,
+              "rho": 0.7851,
+              "macro_ap": 0.6411,
+              "micro_ap": 0.7444,
+              "macro_f1_t05": 0.4885,
+              "micro_f1_t05": 0.605
+            },
+            "radevalx_100": {
+              "accept_rate": 0.53,
+              "llm_call_rate": 0.47,
+              "sys_mae": 0.2918,
+              "full6_mae": 0.23826,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.05354,
+                "ci95": [
+                  0.03492,
+                  0.07274
+                ],
+                "upper_95_noninf": 0.06936,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.84283,
+              "om_cost5_std": 1.8123,
+              "om_cost5_q833": 1.559,
+              "tau_b": 0.5523,
+              "rho": 0.7006,
+              "macro_ap": 0.778,
+              "micro_ap": 0.8287,
+              "macro_f1_t05": 0.5246,
+              "micro_f1_t05": 0.7474,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        }
+      }
+    },
+    "A0_OrigCREPE__to__gemma4_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.0293,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.1075,
+              "llm_call_rate": 0.8925,
+              "sys_mae": 0.19373,
+              "full6_mae": 0.1935,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00023,
+                "ci95": [
+                  -0.00144,
+                  0.0019
+                ],
+                "upper_95_noninf": 0.00163,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.7766
+              },
+              "om_mae": 0.35673,
+              "om_cost5_std": 0.9084,
+              "om_cost5_q833": 0.8622,
+              "tau_b": 0.5192,
+              "rho": 0.6496,
+              "macro_ap": 0.6676,
+              "micro_ap": 0.6278,
+              "macro_f1_t05": 0.5015,
+              "micro_f1_t05": 0.5471
+            },
+            "mimic_300": {
+              "accept_rate": 0.0533,
+              "llm_call_rate": 0.9467,
+              "sys_mae": 0.21178,
+              "full6_mae": 0.21243,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00065,
+                "ci95": [
+                  -0.00317,
+                  0.00155
+                ],
+                "upper_95_noninf": 0.00118,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.6018
+              },
+              "om_mae": 0.37827,
+              "om_cost5_std": 1.193,
+              "om_cost5_q833": 1.0187,
+              "tau_b": 0.6797,
+              "rho": 0.8213,
+              "macro_ap": 0.6942,
+              "micro_ap": 0.7859,
+              "macro_f1_t05": 0.5093,
+              "micro_f1_t05": 0.6385
+            },
+            "radevalx_100": {
+              "accept_rate": 0.01,
+              "llm_call_rate": 0.99,
+              "sys_mae": 0.26839,
+              "full6_mae": 0.26923,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.00084,
+                "ci95": [
+                  -0.00253,
+                  0.0
+                ],
+                "upper_95_noninf": 0.0,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.7486
+              },
+              "om_mae": 0.71015,
+              "om_cost5_std": 1.4117,
+              "om_cost5_q833": 1.385,
+              "tau_b": 0.6408,
+              "rho": 0.8035,
+              "macro_ap": 0.8248,
+              "micro_ap": 0.8484,
+              "macro_f1_t05": 0.3418,
+              "micro_f1_t05": 0.6667,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.04934,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.275,
+              "llm_call_rate": 0.725,
+              "sys_mae": 0.19599,
+              "full6_mae": 0.1935,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00249,
+                "ci95": [
+                  -0.00013,
+                  0.00514
+                ],
+                "upper_95_noninf": 0.00471,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0636
+              },
+              "om_mae": 0.35652,
+              "om_cost5_std": 0.9032,
+              "om_cost5_q833": 0.8616,
+              "tau_b": 0.5042,
+              "rho": 0.6332,
+              "macro_ap": 0.6538,
+              "micro_ap": 0.6229,
+              "macro_f1_t05": 0.5216,
+              "micro_f1_t05": 0.5606
+            },
+            "mimic_300": {
+              "accept_rate": 0.1533,
+              "llm_call_rate": 0.8467,
+              "sys_mae": 0.21275,
+              "full6_mae": 0.21243,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00032,
+                "ci95": [
+                  -0.00439,
+                  0.00434
+                ],
+                "upper_95_noninf": 0.0038,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.8596
+              },
+              "om_mae": 0.38008,
+              "om_cost5_std": 1.2037,
+              "om_cost5_q833": 1.0267,
+              "tau_b": 0.686,
+              "rho": 0.827,
+              "macro_ap": 0.6867,
+              "micro_ap": 0.7814,
+              "macro_f1_t05": 0.5266,
+              "micro_f1_t05": 0.6453
+            },
+            "radevalx_100": {
+              "accept_rate": 0.11,
+              "llm_call_rate": 0.89,
+              "sys_mae": 0.28008,
+              "full6_mae": 0.26923,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.01085,
+                "ci95": [
+                  0.00285,
+                  0.02002
+                ],
+                "upper_95_noninf": 0.01849,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0044
+              },
+              "om_mae": 0.78244,
+              "om_cost5_std": 1.484,
+              "om_cost5_q833": 1.4413,
+              "tau_b": 0.5708,
+              "rho": 0.7272,
+              "macro_ap": 0.8162,
+              "micro_ap": 0.8329,
+              "macro_f1_t05": 0.369,
+              "micro_f1_t05": 0.6716,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 38,
+                "TN": 6,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5957,
+                "f1": 0.7467,
+                "specificity": 0.1364,
+                "alert_rate": 0.94
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.05928,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.3525,
+              "llm_call_rate": 0.6475,
+              "sys_mae": 0.19798,
+              "full6_mae": 0.1935,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00448,
+                "ci95": [
+                  0.00135,
+                  0.00756
+                ],
+                "upper_95_noninf": 0.00708,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.006
+              },
+              "om_mae": 0.36083,
+              "om_cost5_std": 0.9093,
+              "om_cost5_q833": 0.8637,
+              "tau_b": 0.5046,
+              "rho": 0.6329,
+              "macro_ap": 0.6499,
+              "micro_ap": 0.6196,
+              "macro_f1_t05": 0.5262,
+              "micro_f1_t05": 0.5616
+            },
+            "mimic_300": {
+              "accept_rate": 0.2267,
+              "llm_call_rate": 0.7733,
+              "sys_mae": 0.21381,
+              "full6_mae": 0.21243,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00138,
+                "ci95": [
+                  -0.00379,
+                  0.00604
+                ],
+                "upper_95_noninf": 0.0053,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.5758
+              },
+              "om_mae": 0.38652,
+              "om_cost5_std": 1.2053,
+              "om_cost5_q833": 1.0257,
+              "tau_b": 0.6745,
+              "rho": 0.8153,
+              "macro_ap": 0.6853,
+              "micro_ap": 0.7807,
+              "macro_f1_t05": 0.5473,
+              "micro_f1_t05": 0.6575
+            },
+            "radevalx_100": {
+              "accept_rate": 0.25,
+              "llm_call_rate": 0.75,
+              "sys_mae": 0.28812,
+              "full6_mae": 0.26923,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.01889,
+                "ci95": [
+                  0.00505,
+                  0.0339
+                ],
+                "upper_95_noninf": 0.03131,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.007
+              },
+              "om_mae": 0.80883,
+              "om_cost5_std": 1.5104,
+              "om_cost5_q833": 1.4437,
+              "tau_b": 0.5259,
+              "rho": 0.6706,
+              "macro_ap": 0.7837,
+              "micro_ap": 0.8246,
+              "macro_f1_t05": 0.3848,
+              "micro_f1_t05": 0.6838,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 36,
+                "TN": 8,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6087,
+                "f1": 0.7568,
+                "specificity": 0.1818,
+                "alert_rate": 0.92
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.06989,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.4308,
+              "llm_call_rate": 0.5692,
+              "sys_mae": 0.20077,
+              "full6_mae": 0.1935,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00727,
+                "ci95": [
+                  0.00367,
+                  0.01073
+                ],
+                "upper_95_noninf": 0.01022,
+                "passes_ni_0010": false,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0002
+              },
+              "om_mae": 0.35835,
+              "om_cost5_std": 0.8968,
+              "om_cost5_q833": 0.8552,
+              "tau_b": 0.5069,
+              "rho": 0.6366,
+              "macro_ap": 0.6419,
+              "micro_ap": 0.6165,
+              "macro_f1_t05": 0.5266,
+              "micro_f1_t05": 0.5644
+            },
+            "mimic_300": {
+              "accept_rate": 0.3067,
+              "llm_call_rate": 0.6933,
+              "sys_mae": 0.21237,
+              "full6_mae": 0.21243,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -6e-05,
+                "ci95": [
+                  -0.00636,
+                  0.00571
+                ],
+                "upper_95_noninf": 0.00489,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.9972
+              },
+              "om_mae": 0.3754,
+              "om_cost5_std": 1.1729,
+              "om_cost5_q833": 0.9959,
+              "tau_b": 0.6679,
+              "rho": 0.8105,
+              "macro_ap": 0.6784,
+              "micro_ap": 0.7821,
+              "macro_f1_t05": 0.5594,
+              "micro_f1_t05": 0.6713
+            },
+            "radevalx_100": {
+              "accept_rate": 0.44,
+              "llm_call_rate": 0.56,
+              "sys_mae": 0.29515,
+              "full6_mae": 0.26923,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02592,
+                "ci95": [
+                  0.00708,
+                  0.04535
+                ],
+                "upper_95_noninf": 0.04235,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.007
+              },
+              "om_mae": 0.86607,
+              "om_cost5_std": 1.5842,
+              "om_cost5_q833": 1.4735,
+              "tau_b": 0.5021,
+              "rho": 0.6461,
+              "macro_ap": 0.7775,
+              "micro_ap": 0.8226,
+              "macro_f1_t05": 0.4529,
+              "micro_f1_t05": 0.7071,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 38,
+                "TN": 6,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5957,
+                "f1": 0.7467,
+                "specificity": 0.1364,
+                "alert_rate": 0.94
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.08629,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.5575,
+              "llm_call_rate": 0.4425,
+              "sys_mae": 0.20734,
+              "full6_mae": 0.1935,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.01385,
+                "ci95": [
+                  0.00959,
+                  0.01806
+                ],
+                "upper_95_noninf": 0.01738,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3693,
+              "om_cost5_std": 0.9184,
+              "om_cost5_q833": 0.8755,
+              "tau_b": 0.5018,
+              "rho": 0.6298,
+              "macro_ap": 0.6357,
+              "micro_ap": 0.6099,
+              "macro_f1_t05": 0.5236,
+              "micro_f1_t05": 0.5587
+            },
+            "mimic_300": {
+              "accept_rate": 0.45,
+              "llm_call_rate": 0.55,
+              "sys_mae": 0.2203,
+              "full6_mae": 0.21243,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.00787,
+                "ci95": [
+                  -0.00035,
+                  0.01634
+                ],
+                "upper_95_noninf": 0.01492,
+                "passes_ni_0010": false,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0614
+              },
+              "om_mae": 0.38158,
+              "om_cost5_std": 1.1314,
+              "om_cost5_q833": 0.9983,
+              "tau_b": 0.6601,
+              "rho": 0.8057,
+              "macro_ap": 0.6554,
+              "micro_ap": 0.7753,
+              "macro_f1_t05": 0.5592,
+              "micro_f1_t05": 0.6802
+            },
+            "radevalx_100": {
+              "accept_rate": 0.61,
+              "llm_call_rate": 0.39,
+              "sys_mae": 0.31087,
+              "full6_mae": 0.26923,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04164,
+                "ci95": [
+                  0.01964,
+                  0.06412
+                ],
+                "upper_95_noninf": 0.06051,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.90151,
+              "om_cost5_std": 1.7022,
+              "om_cost5_q833": 1.5596,
+              "tau_b": 0.4897,
+              "rho": 0.6257,
+              "macro_ap": 0.7677,
+              "micro_ap": 0.8175,
+              "macro_f1_t05": 0.4787,
+              "micro_f1_t05": 0.7216,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 40,
+                "TN": 4,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5833,
+                "f1": 0.7368,
+                "specificity": 0.0909,
+                "alert_rate": 0.96
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sup_20k__to__medgemma2_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.01752,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.4642,
+              "llm_call_rate": 0.5358,
+              "sys_mae": 0.11276,
+              "full6_mae": 0.17679,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06403,
+                "ci95": [
+                  -0.07076,
+                  -0.05773
+                ],
+                "upper_95_noninf": -0.05868,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.23525,
+              "om_cost5_std": 0.7412,
+              "om_cost5_q833": 0.6302,
+              "tau_b": 0.6262,
+              "rho": 0.7619,
+              "macro_ap": 0.8978,
+              "micro_ap": 0.9094,
+              "macro_f1_t05": 0.7508,
+              "micro_f1_t05": 0.736
+            },
+            "mimic_300": {
+              "accept_rate": 0.4467,
+              "llm_call_rate": 0.5533,
+              "sys_mae": 0.16862,
+              "full6_mae": 0.19567,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.02705,
+                "ci95": [
+                  -0.03791,
+                  -0.01655
+                ],
+                "upper_95_noninf": -0.01821,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.36803,
+              "om_cost5_std": 1.5239,
+              "om_cost5_q833": 1.1279,
+              "tau_b": 0.7372,
+              "rho": 0.8722,
+              "macro_ap": 0.8363,
+              "micro_ap": 0.862,
+              "macro_f1_t05": 0.6812,
+              "micro_f1_t05": 0.678
+            },
+            "radevalx_100": {
+              "accept_rate": 0.27,
+              "llm_call_rate": 0.73,
+              "sys_mae": 0.30279,
+              "full6_mae": 0.24426,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.05853,
+                "ci95": [
+                  0.03424,
+                  0.08536
+                ],
+                "upper_95_noninf": 0.081,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.70619,
+              "om_cost5_std": 2.406,
+              "om_cost5_q833": 1.7651,
+              "tau_b": 0.6571,
+              "rho": 0.8125,
+              "macro_ap": 0.8001,
+              "micro_ap": 0.854,
+              "macro_f1_t05": 0.4873,
+              "micro_f1_t05": 0.7176,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 28,
+                "TN": 16,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6667,
+                "f1": 0.8,
+                "specificity": 0.3636,
+                "alert_rate": 0.84
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.0412,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.7767,
+              "llm_call_rate": 0.2233,
+              "sys_mae": 0.09493,
+              "full6_mae": 0.17679,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08186,
+                "ci95": [
+                  -0.08918,
+                  -0.07452
+                ],
+                "upper_95_noninf": -0.07573,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19418,
+              "om_cost5_std": 0.6544,
+              "om_cost5_q833": 0.5323,
+              "tau_b": 0.6506,
+              "rho": 0.7881,
+              "macro_ap": 0.9225,
+              "micro_ap": 0.9399,
+              "macro_f1_t05": 0.8269,
+              "micro_f1_t05": 0.8286
+            },
+            "mimic_300": {
+              "accept_rate": 0.7433,
+              "llm_call_rate": 0.2567,
+              "sys_mae": 0.13538,
+              "full6_mae": 0.19567,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06029,
+                "ci95": [
+                  -0.07418,
+                  -0.04656
+                ],
+                "upper_95_noninf": -0.04895,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.30962,
+              "om_cost5_std": 1.3316,
+              "om_cost5_q833": 0.9239,
+              "tau_b": 0.7757,
+              "rho": 0.9007,
+              "macro_ap": 0.8477,
+              "micro_ap": 0.896,
+              "macro_f1_t05": 0.7939,
+              "micro_f1_t05": 0.8083
+            },
+            "radevalx_100": {
+              "accept_rate": 0.47,
+              "llm_call_rate": 0.53,
+              "sys_mae": 0.31334,
+              "full6_mae": 0.24426,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.06908,
+                "ci95": [
+                  0.04248,
+                  0.09782
+                ],
+                "upper_95_noninf": 0.09292,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.73375,
+              "om_cost5_std": 2.4488,
+              "om_cost5_q833": 1.7884,
+              "tau_b": 0.6408,
+              "rho": 0.8006,
+              "macro_ap": 0.6726,
+              "micro_ap": 0.8537,
+              "macro_f1_t05": 0.514,
+              "micro_f1_t05": 0.7556,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 29,
+                "TN": 15,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6588,
+                "f1": 0.7943,
+                "specificity": 0.3409,
+                "alert_rate": 0.85
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.07871,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9367,
+              "llm_call_rate": 0.0633,
+              "sys_mae": 0.08706,
+              "full6_mae": 0.17679,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08973,
+                "ci95": [
+                  -0.09763,
+                  -0.08191
+                ],
+                "upper_95_noninf": -0.08303,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.17958,
+              "om_cost5_std": 0.4711,
+              "om_cost5_q833": 0.3933,
+              "tau_b": 0.6683,
+              "rho": 0.8032,
+              "macro_ap": 0.9279,
+              "micro_ap": 0.9425,
+              "macro_f1_t05": 0.8814,
+              "micro_f1_t05": 0.8828
+            },
+            "mimic_300": {
+              "accept_rate": 0.95,
+              "llm_call_rate": 0.05,
+              "sys_mae": 0.10817,
+              "full6_mae": 0.19567,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0875,
+                "ci95": [
+                  -0.10262,
+                  -0.07258
+                ],
+                "upper_95_noninf": -0.07486,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.24443,
+              "om_cost5_std": 1.0004,
+              "om_cost5_q833": 0.6217,
+              "tau_b": 0.8222,
+              "rho": 0.934,
+              "macro_ap": 0.8604,
+              "micro_ap": 0.9155,
+              "macro_f1_t05": 0.8806,
+              "micro_f1_t05": 0.9006
+            },
+            "radevalx_100": {
+              "accept_rate": 0.95,
+              "llm_call_rate": 0.05,
+              "sys_mae": 0.34052,
+              "full6_mae": 0.24426,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.09627,
+                "ci95": [
+                  0.0627,
+                  0.13021
+                ],
+                "upper_95_noninf": 0.12485,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.90774,
+              "om_cost5_std": 2.5695,
+              "om_cost5_q833": 1.9094,
+              "tau_b": 0.6404,
+              "rho": 0.7962,
+              "macro_ap": 0.6735,
+              "micro_ap": 0.8377,
+              "macro_f1_t05": 0.5292,
+              "micro_f1_t05": 0.8312,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 38,
+                "TN": 6,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5957,
+                "f1": 0.7467,
+                "specificity": 0.1364,
+                "alert_rate": 0.94
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09568,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.975,
+              "llm_call_rate": 0.025,
+              "sys_mae": 0.08834,
+              "full6_mae": 0.17679,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08845,
+                "ci95": [
+                  -0.0967,
+                  -0.08005
+                ],
+                "upper_95_noninf": -0.08147,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18528,
+              "om_cost5_std": 0.4398,
+              "om_cost5_q833": 0.3679,
+              "tau_b": 0.6622,
+              "rho": 0.7949,
+              "macro_ap": 0.9281,
+              "micro_ap": 0.9373,
+              "macro_f1_t05": 0.885,
+              "micro_f1_t05": 0.8853
+            },
+            "mimic_300": {
+              "accept_rate": 0.99,
+              "llm_call_rate": 0.01,
+              "sys_mae": 0.10342,
+              "full6_mae": 0.19567,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.09225,
+                "ci95": [
+                  -0.10758,
+                  -0.07707
+                ],
+                "upper_95_noninf": -0.07968,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.23863,
+              "om_cost5_std": 0.9418,
+              "om_cost5_q833": 0.5841,
+              "tau_b": 0.8356,
+              "rho": 0.9448,
+              "macro_ap": 0.8584,
+              "micro_ap": 0.9113,
+              "macro_f1_t05": 0.8932,
+              "micro_f1_t05": 0.9191
+            },
+            "radevalx_100": {
+              "accept_rate": 0.99,
+              "llm_call_rate": 0.01,
+              "sys_mae": 0.35178,
+              "full6_mae": 0.24426,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.10752,
+                "ci95": [
+                  0.07386,
+                  0.1418
+                ],
+                "upper_95_noninf": 0.1362,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.94477,
+              "om_cost5_std": 2.6065,
+              "om_cost5_q833": 1.9521,
+              "tau_b": 0.628,
+              "rho": 0.7866,
+              "macro_ap": 0.662,
+              "micro_ap": 0.8233,
+              "macro_f1_t05": 0.5225,
+              "micro_f1_t05": 0.8153,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 42,
+                "TN": 2,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5714,
+                "f1": 0.7273,
+                "specificity": 0.0455,
+                "alert_rate": 0.98
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.11653,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9958,
+              "llm_call_rate": 0.0042,
+              "sys_mae": 0.09006,
+              "full6_mae": 0.17679,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08673,
+                "ci95": [
+                  -0.09523,
+                  -0.07815
+                ],
+                "upper_95_noninf": -0.07961,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19227,
+              "om_cost5_std": 0.431,
+              "om_cost5_q833": 0.362,
+              "tau_b": 0.6541,
+              "rho": 0.7851,
+              "macro_ap": 0.926,
+              "micro_ap": 0.9316,
+              "macro_f1_t05": 0.8892,
+              "micro_f1_t05": 0.8828
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.10339,
+              "full6_mae": 0.19567,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.09229,
+                "ci95": [
+                  -0.10762,
+                  -0.07704
+                ],
+                "upper_95_noninf": -0.07975,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.24421,
+              "om_cost5_std": 0.9473,
+              "om_cost5_q833": 0.5867,
+              "tau_b": 0.831,
+              "rho": 0.9411,
+              "macro_ap": 0.8572,
+              "micro_ap": 0.9093,
+              "macro_f1_t05": 0.8942,
+              "micro_f1_t05": 0.9207
+            },
+            "radevalx_100": {
+              "accept_rate": 0.99,
+              "llm_call_rate": 0.01,
+              "sys_mae": 0.35178,
+              "full6_mae": 0.24426,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.10752,
+                "ci95": [
+                  0.07386,
+                  0.1418
+                ],
+                "upper_95_noninf": 0.1362,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.94477,
+              "om_cost5_std": 2.6065,
+              "om_cost5_q833": 1.9521,
+              "tau_b": 0.628,
+              "rho": 0.7866,
+              "macro_ap": 0.662,
+              "micro_ap": 0.8233,
+              "macro_f1_t05": 0.5225,
+              "micro_f1_t05": 0.8153,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 42,
+                "TN": 2,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5714,
+                "f1": 0.7273,
+                "specificity": 0.0455,
+                "alert_rate": 0.98
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sup_20k__to__gemma4_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.01323,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.38,
+              "llm_call_rate": 0.62,
+              "sys_mae": 0.10981,
+              "full6_mae": 0.16026,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05045,
+                "ci95": [
+                  -0.05659,
+                  -0.0446
+                ],
+                "upper_95_noninf": -0.04553,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.2242,
+              "om_cost5_std": 0.6986,
+              "om_cost5_q833": 0.5961,
+              "tau_b": 0.6169,
+              "rho": 0.7542,
+              "macro_ap": 0.8999,
+              "micro_ap": 0.9106,
+              "macro_f1_t05": 0.762,
+              "micro_f1_t05": 0.746
+            },
+            "mimic_300": {
+              "accept_rate": 0.36,
+              "llm_call_rate": 0.64,
+              "sys_mae": 0.16456,
+              "full6_mae": 0.17952,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.01496,
+                "ci95": [
+                  -0.02622,
+                  -0.00374
+                ],
+                "upper_95_noninf": -0.00567,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0078
+              },
+              "om_mae": 0.3205,
+              "om_cost5_std": 1.1641,
+              "om_cost5_q833": 0.8651,
+              "tau_b": 0.753,
+              "rho": 0.8865,
+              "macro_ap": 0.8409,
+              "micro_ap": 0.859,
+              "macro_f1_t05": 0.6842,
+              "micro_f1_t05": 0.7078
+            },
+            "radevalx_100": {
+              "accept_rate": 0.21,
+              "llm_call_rate": 0.79,
+              "sys_mae": 0.30628,
+              "full6_mae": 0.27369,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.03259,
+                "ci95": [
+                  0.01492,
+                  0.05439
+                ],
+                "upper_95_noninf": 0.05035,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.7713,
+              "om_cost5_std": 2.063,
+              "om_cost5_q833": 1.767,
+              "tau_b": 0.6082,
+              "rho": 0.7695,
+              "macro_ap": 0.7727,
+              "micro_ap": 0.8455,
+              "macro_f1_t05": 0.4206,
+              "micro_f1_t05": 0.6891,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.03856,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.7367,
+              "llm_call_rate": 0.2633,
+              "sys_mae": 0.09295,
+              "full6_mae": 0.16026,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06731,
+                "ci95": [
+                  -0.07413,
+                  -0.06056
+                ],
+                "upper_95_noninf": -0.06167,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19179,
+              "om_cost5_std": 0.6419,
+              "om_cost5_q833": 0.5067,
+              "tau_b": 0.6461,
+              "rho": 0.7823,
+              "macro_ap": 0.9195,
+              "micro_ap": 0.938,
+              "macro_f1_t05": 0.8368,
+              "micro_f1_t05": 0.8348
+            },
+            "mimic_300": {
+              "accept_rate": 0.7133,
+              "llm_call_rate": 0.2867,
+              "sys_mae": 0.12923,
+              "full6_mae": 0.17952,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05029,
+                "ci95": [
+                  -0.06588,
+                  -0.03516
+                ],
+                "upper_95_noninf": -0.03783,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.26872,
+              "om_cost5_std": 1.0851,
+              "om_cost5_q833": 0.7369,
+              "tau_b": 0.7897,
+              "rho": 0.9141,
+              "macro_ap": 0.8478,
+              "micro_ap": 0.8934,
+              "macro_f1_t05": 0.8014,
+              "micro_f1_t05": 0.8304
+            },
+            "radevalx_100": {
+              "accept_rate": 0.42,
+              "llm_call_rate": 0.58,
+              "sys_mae": 0.31856,
+              "full6_mae": 0.27369,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04487,
+                "ci95": [
+                  0.01622,
+                  0.07595
+                ],
+                "upper_95_noninf": 0.07038,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0022
+              },
+              "om_mae": 0.81761,
+              "om_cost5_std": 2.3464,
+              "om_cost5_q833": 1.8685,
+              "tau_b": 0.6012,
+              "rho": 0.7615,
+              "macro_ap": 0.6852,
+              "micro_ap": 0.8523,
+              "macro_f1_t05": 0.4902,
+              "micro_f1_t05": 0.7353,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 36,
+                "TN": 8,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6087,
+                "f1": 0.7568,
+                "specificity": 0.1818,
+                "alert_rate": 0.92
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.06269,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.8742,
+              "llm_call_rate": 0.1258,
+              "sys_mae": 0.08839,
+              "full6_mae": 0.16026,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07187,
+                "ci95": [
+                  -0.07882,
+                  -0.06488
+                ],
+                "upper_95_noninf": -0.06588,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18177,
+              "om_cost5_std": 0.5242,
+              "om_cost5_q833": 0.4331,
+              "tau_b": 0.6615,
+              "rho": 0.7975,
+              "macro_ap": 0.9274,
+              "micro_ap": 0.9435,
+              "macro_f1_t05": 0.8678,
+              "micro_f1_t05": 0.8669
+            },
+            "mimic_300": {
+              "accept_rate": 0.9067,
+              "llm_call_rate": 0.0933,
+              "sys_mae": 0.11093,
+              "full6_mae": 0.17952,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06859,
+                "ci95": [
+                  -0.08526,
+                  -0.05225
+                ],
+                "upper_95_noninf": -0.05486,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.24213,
+              "om_cost5_std": 0.9771,
+              "om_cost5_q833": 0.611,
+              "tau_b": 0.8198,
+              "rho": 0.9333,
+              "macro_ap": 0.8604,
+              "micro_ap": 0.9124,
+              "macro_f1_t05": 0.8788,
+              "micro_f1_t05": 0.894
+            },
+            "radevalx_100": {
+              "accept_rate": 0.83,
+              "llm_call_rate": 0.17,
+              "sys_mae": 0.33737,
+              "full6_mae": 0.27369,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.06368,
+                "ci95": [
+                  0.02978,
+                  0.09937
+                ],
+                "upper_95_noninf": 0.09403,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0004
+              },
+              "om_mae": 0.89864,
+              "om_cost5_std": 2.5458,
+              "om_cost5_q833": 1.9113,
+              "tau_b": 0.6095,
+              "rho": 0.7684,
+              "macro_ap": 0.6612,
+              "micro_ap": 0.8333,
+              "macro_f1_t05": 0.5085,
+              "micro_f1_t05": 0.8188,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09133,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.96,
+              "llm_call_rate": 0.04,
+              "sys_mae": 0.08662,
+              "full6_mae": 0.16026,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07364,
+                "ci95": [
+                  -0.08122,
+                  -0.06609
+                ],
+                "upper_95_noninf": -0.06724,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.1816,
+              "om_cost5_std": 0.4472,
+              "om_cost5_q833": 0.3696,
+              "tau_b": 0.6701,
+              "rho": 0.804,
+              "macro_ap": 0.9311,
+              "micro_ap": 0.943,
+              "macro_f1_t05": 0.8875,
+              "micro_f1_t05": 0.8886
+            },
+            "mimic_300": {
+              "accept_rate": 0.9867,
+              "llm_call_rate": 0.0133,
+              "sys_mae": 0.10372,
+              "full6_mae": 0.17952,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0758,
+                "ci95": [
+                  -0.09245,
+                  -0.05945
+                ],
+                "upper_95_noninf": -0.06194,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.23846,
+              "om_cost5_std": 0.9416,
+              "om_cost5_q833": 0.5814,
+              "tau_b": 0.8386,
+              "rho": 0.9473,
+              "macro_ap": 0.8596,
+              "micro_ap": 0.9137,
+              "macro_f1_t05": 0.8925,
+              "micro_f1_t05": 0.9178
+            },
+            "radevalx_100": {
+              "accept_rate": 0.97,
+              "llm_call_rate": 0.03,
+              "sys_mae": 0.35005,
+              "full6_mae": 0.27369,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.07636,
+                "ci95": [
+                  0.04155,
+                  0.11249
+                ],
+                "upper_95_noninf": 0.10684,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.94224,
+              "om_cost5_std": 2.604,
+              "om_cost5_q833": 1.9428,
+              "tau_b": 0.628,
+              "rho": 0.7866,
+              "macro_ap": 0.6624,
+              "micro_ap": 0.8279,
+              "macro_f1_t05": 0.5233,
+              "micro_f1_t05": 0.8179,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 41,
+                "TN": 3,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5773,
+                "f1": 0.732,
+                "specificity": 0.0682,
+                "alert_rate": 0.97
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.11615,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9958,
+              "llm_call_rate": 0.0042,
+              "sys_mae": 0.08995,
+              "full6_mae": 0.16026,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07031,
+                "ci95": [
+                  -0.07839,
+                  -0.06226
+                ],
+                "upper_95_noninf": -0.06353,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19227,
+              "om_cost5_std": 0.431,
+              "om_cost5_q833": 0.3613,
+              "tau_b": 0.6542,
+              "rho": 0.7852,
+              "macro_ap": 0.9272,
+              "micro_ap": 0.932,
+              "macro_f1_t05": 0.8903,
+              "micro_f1_t05": 0.8833
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.10339,
+              "full6_mae": 0.17952,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07613,
+                "ci95": [
+                  -0.09269,
+                  -0.05976
+                ],
+                "upper_95_noninf": -0.06236,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.24421,
+              "om_cost5_std": 0.9473,
+              "om_cost5_q833": 0.5867,
+              "tau_b": 0.831,
+              "rho": 0.9411,
+              "macro_ap": 0.8572,
+              "micro_ap": 0.9093,
+              "macro_f1_t05": 0.8942,
+              "micro_f1_t05": 0.9207
+            },
+            "radevalx_100": {
+              "accept_rate": 0.99,
+              "llm_call_rate": 0.01,
+              "sys_mae": 0.35444,
+              "full6_mae": 0.27369,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.08075,
+                "ci95": [
+                  0.0449,
+                  0.11723
+                ],
+                "upper_95_noninf": 0.11134,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.96077,
+              "om_cost5_std": 2.6225,
+              "om_cost5_q833": 1.9681,
+              "tau_b": 0.6276,
+              "rho": 0.7861,
+              "macro_ap": 0.662,
+              "micro_ap": 0.8228,
+              "macro_f1_t05": 0.5217,
+              "micro_f1_t05": 0.8127,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 43,
+                "TN": 1,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5657,
+                "f1": 0.7226,
+                "specificity": 0.0227,
+                "alert_rate": 0.99
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sup_Hybrid_21.5k__to__medgemma2_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.02017,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.4825,
+              "llm_call_rate": 0.5175,
+              "sys_mae": 0.115,
+              "full6_mae": 0.1779,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06291,
+                "ci95": [
+                  -0.06948,
+                  -0.0566
+                ],
+                "upper_95_noninf": -0.05755,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.23461,
+              "om_cost5_std": 0.7662,
+              "om_cost5_q833": 0.6317,
+              "tau_b": 0.6173,
+              "rho": 0.7512,
+              "macro_ap": 0.8898,
+              "micro_ap": 0.9052,
+              "macro_f1_t05": 0.7421,
+              "micro_f1_t05": 0.726
+            },
+            "mimic_300": {
+              "accept_rate": 0.44,
+              "llm_call_rate": 0.56,
+              "sys_mae": 0.17275,
+              "full6_mae": 0.19916,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.02641,
+                "ci95": [
+                  -0.03797,
+                  -0.01554
+                ],
+                "upper_95_noninf": -0.01721,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.41233,
+              "om_cost5_std": 1.7492,
+              "om_cost5_q833": 1.2813,
+              "tau_b": 0.7303,
+              "rho": 0.8635,
+              "macro_ap": 0.8616,
+              "micro_ap": 0.8693,
+              "macro_f1_t05": 0.6994,
+              "micro_f1_t05": 0.6752
+            },
+            "radevalx_100": {
+              "accept_rate": 0.2,
+              "llm_call_rate": 0.8,
+              "sys_mae": 0.27023,
+              "full6_mae": 0.23981,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.03042,
+                "ci95": [
+                  0.01318,
+                  0.05163
+                ],
+                "upper_95_noninf": 0.04795,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.6941,
+              "om_cost5_std": 2.6357,
+              "om_cost5_q833": 2.1858,
+              "tau_b": 0.6747,
+              "rho": 0.8326,
+              "macro_ap": 0.6597,
+              "micro_ap": 0.8688,
+              "macro_f1_t05": 0.4984,
+              "micro_f1_t05": 0.7259,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 27,
+                "TN": 17,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.6707,
+                "f1": 0.7971,
+                "specificity": 0.3864,
+                "alert_rate": 0.82
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.03978,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.7992,
+              "llm_call_rate": 0.2008,
+              "sys_mae": 0.09583,
+              "full6_mae": 0.1779,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08208,
+                "ci95": [
+                  -0.08932,
+                  -0.07485
+                ],
+                "upper_95_noninf": -0.07598,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19753,
+              "om_cost5_std": 0.6887,
+              "om_cost5_q833": 0.5555,
+              "tau_b": 0.6496,
+              "rho": 0.7873,
+              "macro_ap": 0.9175,
+              "micro_ap": 0.9393,
+              "macro_f1_t05": 0.8315,
+              "micro_f1_t05": 0.8304
+            },
+            "mimic_300": {
+              "accept_rate": 0.7667,
+              "llm_call_rate": 0.2333,
+              "sys_mae": 0.14303,
+              "full6_mae": 0.19916,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05613,
+                "ci95": [
+                  -0.07029,
+                  -0.0421
+                ],
+                "upper_95_noninf": -0.04443,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3686,
+              "om_cost5_std": 1.6636,
+              "om_cost5_q833": 1.2085,
+              "tau_b": 0.7612,
+              "rho": 0.89,
+              "macro_ap": 0.8673,
+              "micro_ap": 0.8973,
+              "macro_f1_t05": 0.8082,
+              "micro_f1_t05": 0.8063
+            },
+            "radevalx_100": {
+              "accept_rate": 0.44,
+              "llm_call_rate": 0.56,
+              "sys_mae": 0.27909,
+              "full6_mae": 0.23981,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.03928,
+                "ci95": [
+                  0.01522,
+                  0.06583
+                ],
+                "upper_95_noninf": 0.06152,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0014
+              },
+              "om_mae": 0.76109,
+              "om_cost5_std": 3.1051,
+              "om_cost5_q833": 2.5502,
+              "tau_b": 0.6558,
+              "rho": 0.8122,
+              "macro_ap": 0.5926,
+              "micro_ap": 0.8846,
+              "macro_f1_t05": 0.4816,
+              "micro_f1_t05": 0.7842,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 26,
+                "TN": 18,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.6709,
+                "f1": 0.7852,
+                "specificity": 0.4091,
+                "alert_rate": 0.79
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.08276,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.94,
+              "llm_call_rate": 0.06,
+              "sys_mae": 0.08764,
+              "full6_mae": 0.1779,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.09026,
+                "ci95": [
+                  -0.09803,
+                  -0.08256
+                ],
+                "upper_95_noninf": -0.08379,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.17971,
+              "om_cost5_std": 0.5334,
+              "om_cost5_q833": 0.4057,
+              "tau_b": 0.6669,
+              "rho": 0.8027,
+              "macro_ap": 0.9273,
+              "micro_ap": 0.9442,
+              "macro_f1_t05": 0.8765,
+              "micro_f1_t05": 0.877
+            },
+            "mimic_300": {
+              "accept_rate": 0.97,
+              "llm_call_rate": 0.03,
+              "sys_mae": 0.12039,
+              "full6_mae": 0.19916,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07877,
+                "ci95": [
+                  -0.09355,
+                  -0.06434
+                ],
+                "upper_95_noninf": -0.06648,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3165,
+              "om_cost5_std": 1.4111,
+              "om_cost5_q833": 0.9155,
+              "tau_b": 0.8064,
+              "rho": 0.9226,
+              "macro_ap": 0.8855,
+              "micro_ap": 0.9126,
+              "macro_f1_t05": 0.8687,
+              "micro_f1_t05": 0.891
+            },
+            "radevalx_100": {
+              "accept_rate": 0.82,
+              "llm_call_rate": 0.18,
+              "sys_mae": 0.30293,
+              "full6_mae": 0.23981,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.06312,
+                "ci95": [
+                  0.03253,
+                  0.0946
+                ],
+                "upper_95_noninf": 0.08914,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0002
+              },
+              "om_mae": 0.86509,
+              "om_cost5_std": 3.4876,
+              "om_cost5_q833": 2.8577,
+              "tau_b": 0.5954,
+              "rho": 0.7432,
+              "macro_ap": 0.6872,
+              "micro_ap": 0.9099,
+              "macro_f1_t05": 0.5369,
+              "micro_f1_t05": 0.8267,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 31,
+                "TN": 13,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.631,
+                "f1": 0.7571,
+                "specificity": 0.2955,
+                "alert_rate": 0.84
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.0973,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9783,
+              "llm_call_rate": 0.0217,
+              "sys_mae": 0.0885,
+              "full6_mae": 0.1779,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08941,
+                "ci95": [
+                  -0.09753,
+                  -0.08131
+                ],
+                "upper_95_noninf": -0.08261,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18574,
+              "om_cost5_std": 0.5025,
+              "om_cost5_q833": 0.388,
+              "tau_b": 0.6614,
+              "rho": 0.7932,
+              "macro_ap": 0.9249,
+              "micro_ap": 0.9371,
+              "macro_f1_t05": 0.8864,
+              "micro_f1_t05": 0.882
+            },
+            "mimic_300": {
+              "accept_rate": 0.9967,
+              "llm_call_rate": 0.0033,
+              "sys_mae": 0.11712,
+              "full6_mae": 0.19916,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08204,
+                "ci95": [
+                  -0.09708,
+                  -0.06747
+                ],
+                "upper_95_noninf": -0.06962,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.31751,
+              "om_cost5_std": 1.3803,
+              "om_cost5_q833": 0.9073,
+              "tau_b": 0.8104,
+              "rho": 0.9249,
+              "macro_ap": 0.8835,
+              "micro_ap": 0.9087,
+              "macro_f1_t05": 0.8843,
+              "micro_f1_t05": 0.905
+            },
+            "radevalx_100": {
+              "accept_rate": 0.91,
+              "llm_call_rate": 0.09,
+              "sys_mae": 0.31038,
+              "full6_mae": 0.23981,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.07057,
+                "ci95": [
+                  0.03865,
+                  0.10284
+                ],
+                "upper_95_noninf": 0.09799,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0002
+              },
+              "om_mae": 0.90554,
+              "om_cost5_std": 3.5904,
+              "om_cost5_q833": 2.938,
+              "tau_b": 0.5673,
+              "rho": 0.7073,
+              "macro_ap": 0.6965,
+              "micro_ap": 0.9129,
+              "macro_f1_t05": 0.55,
+              "micro_f1_t05": 0.8307,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 34,
+                "TN": 10,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.6092,
+                "f1": 0.7413,
+                "specificity": 0.2273,
+                "alert_rate": 0.87
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.11077,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.09171,
+              "full6_mae": 0.1779,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08619,
+                "ci95": [
+                  -0.09463,
+                  -0.0778
+                ],
+                "upper_95_noninf": -0.07915,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19595,
+              "om_cost5_std": 0.5049,
+              "om_cost5_q833": 0.3893,
+              "tau_b": 0.6411,
+              "rho": 0.7701,
+              "macro_ap": 0.9227,
+              "micro_ap": 0.9324,
+              "macro_f1_t05": 0.8831,
+              "micro_f1_t05": 0.8741
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.11722,
+              "full6_mae": 0.19916,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08193,
+                "ci95": [
+                  -0.09696,
+                  -0.06735
+                ],
+                "upper_95_noninf": -0.06954,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3202,
+              "om_cost5_std": 1.383,
+              "om_cost5_q833": 0.91,
+              "tau_b": 0.8071,
+              "rho": 0.9221,
+              "macro_ap": 0.8827,
+              "micro_ap": 0.9077,
+              "macro_f1_t05": 0.8845,
+              "micro_f1_t05": 0.9052
+            },
+            "radevalx_100": {
+              "accept_rate": 0.97,
+              "llm_call_rate": 0.03,
+              "sys_mae": 0.31952,
+              "full6_mae": 0.23981,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.07971,
+                "ci95": [
+                  0.04651,
+                  0.11315
+                ],
+                "upper_95_noninf": 0.10813,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.92941,
+              "om_cost5_std": 3.6142,
+              "om_cost5_q833": 2.954,
+              "tau_b": 0.5131,
+              "rho": 0.6588,
+              "macro_ap": 0.6915,
+              "micro_ap": 0.9005,
+              "macro_f1_t05": 0.5459,
+              "micro_f1_t05": 0.8173,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 38,
+                "TN": 6,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.5824,
+                "f1": 0.7211,
+                "specificity": 0.1364,
+                "alert_rate": 0.91
+              }
+            }
+          }
+        }
+      }
+    },
+    "Sup_Hybrid_21.5k__to__gemma4_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.01376,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.3367,
+              "llm_call_rate": 0.6633,
+              "sys_mae": 0.11688,
+              "full6_mae": 0.1613,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.04442,
+                "ci95": [
+                  -0.05003,
+                  -0.03901
+                ],
+                "upper_95_noninf": -0.03993,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.23849,
+              "om_cost5_std": 0.7505,
+              "om_cost5_q833": 0.6279,
+              "tau_b": 0.5954,
+              "rho": 0.7324,
+              "macro_ap": 0.889,
+              "micro_ap": 0.8965,
+              "macro_f1_t05": 0.7334,
+              "micro_f1_t05": 0.7143
+            },
+            "mimic_300": {
+              "accept_rate": 0.3233,
+              "llm_call_rate": 0.6767,
+              "sys_mae": 0.16901,
+              "full6_mae": 0.18245,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.01345,
+                "ci95": [
+                  -0.02454,
+                  -0.00291
+                ],
+                "upper_95_noninf": -0.00469,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0138
+              },
+              "om_mae": 0.36628,
+              "om_cost5_std": 1.4064,
+              "om_cost5_q833": 1.0436,
+              "tau_b": 0.7444,
+              "rho": 0.8745,
+              "macro_ap": 0.8626,
+              "micro_ap": 0.8623,
+              "macro_f1_t05": 0.6839,
+              "micro_f1_t05": 0.6992
+            },
+            "radevalx_100": {
+              "accept_rate": 0.14,
+              "llm_call_rate": 0.86,
+              "sys_mae": 0.28637,
+              "full6_mae": 0.26655,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.01983,
+                "ci95": [
+                  0.0051,
+                  0.03919
+                ],
+                "upper_95_noninf": 0.03582,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0024
+              },
+              "om_mae": 0.77247,
+              "om_cost5_std": 2.2257,
+              "om_cost5_q833": 2.0577,
+              "tau_b": 0.6241,
+              "rho": 0.7844,
+              "macro_ap": 0.6246,
+              "micro_ap": 0.8627,
+              "macro_f1_t05": 0.4176,
+              "micro_f1_t05": 0.6934,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.03479,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.7483,
+              "llm_call_rate": 0.2517,
+              "sys_mae": 0.09644,
+              "full6_mae": 0.1613,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06486,
+                "ci95": [
+                  -0.07158,
+                  -0.05824
+                ],
+                "upper_95_noninf": -0.05925,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.20134,
+              "om_cost5_std": 0.7057,
+              "om_cost5_q833": 0.5469,
+              "tau_b": 0.6387,
+              "rho": 0.7748,
+              "macro_ap": 0.915,
+              "micro_ap": 0.9343,
+              "macro_f1_t05": 0.8309,
+              "micro_f1_t05": 0.8252
+            },
+            "mimic_300": {
+              "accept_rate": 0.7167,
+              "llm_call_rate": 0.2833,
+              "sys_mae": 0.13892,
+              "full6_mae": 0.18245,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.04354,
+                "ci95": [
+                  -0.05887,
+                  -0.02851
+                ],
+                "upper_95_noninf": -0.03108,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.33097,
+              "om_cost5_std": 1.4375,
+              "om_cost5_q833": 0.9977,
+              "tau_b": 0.7751,
+              "rho": 0.9015,
+              "macro_ap": 0.8673,
+              "micro_ap": 0.8935,
+              "macro_f1_t05": 0.8109,
+              "micro_f1_t05": 0.8231
+            },
+            "radevalx_100": {
+              "accept_rate": 0.37,
+              "llm_call_rate": 0.63,
+              "sys_mae": 0.29373,
+              "full6_mae": 0.26655,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02718,
+                "ci95": [
+                  0.00285,
+                  0.0538
+                ],
+                "upper_95_noninf": 0.04965,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.03
+              },
+              "om_mae": 0.82996,
+              "om_cost5_std": 2.8155,
+              "om_cost5_q833": 2.4565,
+              "tau_b": 0.6029,
+              "rho": 0.7598,
+              "macro_ap": 0.6259,
+              "micro_ap": 0.8785,
+              "macro_f1_t05": 0.5256,
+              "micro_f1_t05": 0.7509,
+              "sig_om_det": {
+                "TP": 54,
+                "FP": 35,
+                "TN": 9,
+                "FN": 2,
+                "recall": 0.9643,
+                "recall_cp95": [
+                  0.8769,
+                  0.9956
+                ],
+                "precision": 0.6067,
+                "f1": 0.7448,
+                "specificity": 0.2045,
+                "alert_rate": 0.89
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.07162,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.8975,
+              "llm_call_rate": 0.1025,
+              "sys_mae": 0.08898,
+              "full6_mae": 0.1613,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07232,
+                "ci95": [
+                  -0.07931,
+                  -0.06516
+                ],
+                "upper_95_noninf": -0.06643,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.17982,
+              "om_cost5_std": 0.5692,
+              "om_cost5_q833": 0.4291,
+              "tau_b": 0.6657,
+              "rho": 0.8025,
+              "macro_ap": 0.9268,
+              "micro_ap": 0.9439,
+              "macro_f1_t05": 0.8705,
+              "micro_f1_t05": 0.8676
+            },
+            "mimic_300": {
+              "accept_rate": 0.9133,
+              "llm_call_rate": 0.0867,
+              "sys_mae": 0.12473,
+              "full6_mae": 0.18245,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05773,
+                "ci95": [
+                  -0.07394,
+                  -0.04151
+                ],
+                "upper_95_noninf": -0.0444,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.31969,
+              "om_cost5_std": 1.4122,
+              "om_cost5_q833": 0.9477,
+              "tau_b": 0.8149,
+              "rho": 0.9291,
+              "macro_ap": 0.8862,
+              "micro_ap": 0.9096,
+              "macro_f1_t05": 0.8613,
+              "micro_f1_t05": 0.8775
+            },
+            "radevalx_100": {
+              "accept_rate": 0.77,
+              "llm_call_rate": 0.23,
+              "sys_mae": 0.31247,
+              "full6_mae": 0.26655,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04593,
+                "ci95": [
+                  0.01398,
+                  0.08002
+                ],
+                "upper_95_noninf": 0.07424,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0046
+              },
+              "om_mae": 0.93668,
+              "om_cost5_std": 3.5317,
+              "om_cost5_q833": 2.8697,
+              "tau_b": 0.6051,
+              "rho": 0.7541,
+              "macro_ap": 0.6855,
+              "micro_ap": 0.9037,
+              "macro_f1_t05": 0.5294,
+              "micro_f1_t05": 0.8092,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 37,
+                "TN": 7,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.5889,
+                "f1": 0.726,
+                "specificity": 0.1591,
+                "alert_rate": 0.9
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09327,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.96,
+              "llm_call_rate": 0.04,
+              "sys_mae": 0.08692,
+              "full6_mae": 0.1613,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07438,
+                "ci95": [
+                  -0.08181,
+                  -0.06695
+                ],
+                "upper_95_noninf": -0.06811,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18215,
+              "om_cost5_std": 0.5094,
+              "om_cost5_q833": 0.3954,
+              "tau_b": 0.672,
+              "rho": 0.8052,
+              "macro_ap": 0.9267,
+              "micro_ap": 0.9422,
+              "macro_f1_t05": 0.8863,
+              "micro_f1_t05": 0.885
+            },
+            "mimic_300": {
+              "accept_rate": 0.9933,
+              "llm_call_rate": 0.0067,
+              "sys_mae": 0.11696,
+              "full6_mae": 0.18245,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06549,
+                "ci95": [
+                  -0.082,
+                  -0.04929
+                ],
+                "upper_95_noninf": -0.05196,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.31468,
+              "om_cost5_std": 1.3775,
+              "om_cost5_q833": 0.9047,
+              "tau_b": 0.8143,
+              "rho": 0.9283,
+              "macro_ap": 0.8847,
+              "micro_ap": 0.9108,
+              "macro_f1_t05": 0.8841,
+              "micro_f1_t05": 0.9048
+            },
+            "radevalx_100": {
+              "accept_rate": 0.9,
+              "llm_call_rate": 0.1,
+              "sys_mae": 0.3159,
+              "full6_mae": 0.26655,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04935,
+                "ci95": [
+                  0.01529,
+                  0.0851
+                ],
+                "upper_95_noninf": 0.07885,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0048
+              },
+              "om_mae": 0.93727,
+              "om_cost5_std": 3.6221,
+              "om_cost5_q833": 2.962,
+              "tau_b": 0.562,
+              "rho": 0.7035,
+              "macro_ap": 0.6954,
+              "micro_ap": 0.9097,
+              "macro_f1_t05": 0.5444,
+              "micro_f1_t05": 0.8217,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 37,
+                "TN": 7,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.5889,
+                "f1": 0.726,
+                "specificity": 0.1591,
+                "alert_rate": 0.9
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.11093,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9975,
+              "llm_call_rate": 0.0025,
+              "sys_mae": 0.09128,
+              "full6_mae": 0.1613,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07001,
+                "ci95": [
+                  -0.07799,
+                  -0.06211
+                ],
+                "upper_95_noninf": -0.06338,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19464,
+              "om_cost5_std": 0.5036,
+              "om_cost5_q833": 0.388,
+              "tau_b": 0.6414,
+              "rho": 0.7707,
+              "macro_ap": 0.9225,
+              "micro_ap": 0.9324,
+              "macro_f1_t05": 0.8838,
+              "micro_f1_t05": 0.8754
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.11722,
+              "full6_mae": 0.18245,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06523,
+                "ci95": [
+                  -0.0818,
+                  -0.04903
+                ],
+                "upper_95_noninf": -0.05164,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3202,
+              "om_cost5_std": 1.383,
+              "om_cost5_q833": 0.91,
+              "tau_b": 0.8071,
+              "rho": 0.9221,
+              "macro_ap": 0.8827,
+              "micro_ap": 0.9077,
+              "macro_f1_t05": 0.8845,
+              "micro_f1_t05": 0.9052
+            },
+            "radevalx_100": {
+              "accept_rate": 0.98,
+              "llm_call_rate": 0.02,
+              "sys_mae": 0.32523,
+              "full6_mae": 0.26655,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.05868,
+                "ci95": [
+                  0.0236,
+                  0.09544
+                ],
+                "upper_95_noninf": 0.08942,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0016
+              },
+              "om_mae": 0.95372,
+              "om_cost5_std": 3.6385,
+              "om_cost5_q833": 2.9699,
+              "tau_b": 0.495,
+              "rho": 0.644,
+              "macro_ap": 0.6884,
+              "micro_ap": 0.8942,
+              "macro_f1_t05": 0.5426,
+              "micro_f1_t05": 0.8098,
+              "sig_om_det": {
+                "TP": 53,
+                "FP": 40,
+                "TN": 4,
+                "FN": 3,
+                "recall": 0.9464,
+                "recall_cp95": [
+                  0.8513,
+                  0.9888
+                ],
+                "precision": 0.5699,
+                "f1": 0.7114,
+                "specificity": 0.0909,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        }
+      }
+    },
+    "KD_Single_G4_21.5k__to__medgemma2_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.01335,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.6067,
+              "llm_call_rate": 0.3933,
+              "sys_mae": 0.12039,
+              "full6_mae": 0.17834,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05795,
+                "ci95": [
+                  -0.06414,
+                  -0.05209
+                ],
+                "upper_95_noninf": -0.05295,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.25479,
+              "om_cost5_std": 0.8024,
+              "om_cost5_q833": 0.6584,
+              "tau_b": 0.6258,
+              "rho": 0.7647,
+              "macro_ap": 0.8943,
+              "micro_ap": 0.9043,
+              "macro_f1_t05": 0.7527,
+              "micro_f1_t05": 0.7276
+            },
+            "mimic_300": {
+              "accept_rate": 0.5033,
+              "llm_call_rate": 0.4967,
+              "sys_mae": 0.17221,
+              "full6_mae": 0.20109,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.02887,
+                "ci95": [
+                  -0.03989,
+                  -0.01838
+                ],
+                "upper_95_noninf": -0.01997,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.43057,
+              "om_cost5_std": 1.8364,
+              "om_cost5_q833": 1.3223,
+              "tau_b": 0.73,
+              "rho": 0.8637,
+              "macro_ap": 0.8817,
+              "micro_ap": 0.893,
+              "macro_f1_t05": 0.7061,
+              "micro_f1_t05": 0.6864
+            },
+            "radevalx_100": {
+              "accept_rate": 0.14,
+              "llm_call_rate": 0.86,
+              "sys_mae": 0.25787,
+              "full6_mae": 0.23231,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02556,
+                "ci95": [
+                  0.0101,
+                  0.04344
+                ],
+                "upper_95_noninf": 0.04014,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0006
+              },
+              "om_mae": 0.69076,
+              "om_cost5_std": 2.7199,
+              "om_cost5_q833": 2.3181,
+              "tau_b": 0.6404,
+              "rho": 0.8007,
+              "macro_ap": 0.7148,
+              "micro_ap": 0.8659,
+              "macro_f1_t05": 0.4583,
+              "micro_f1_t05": 0.7023,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 27,
+                "TN": 17,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6747,
+                "f1": 0.8058,
+                "specificity": 0.3864,
+                "alert_rate": 0.83
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.05526,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9433,
+              "llm_call_rate": 0.0567,
+              "sys_mae": 0.0859,
+              "full6_mae": 0.17834,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.09244,
+                "ci95": [
+                  -0.09953,
+                  -0.08538
+                ],
+                "upper_95_noninf": -0.08647,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18026,
+              "om_cost5_std": 0.5609,
+              "om_cost5_q833": 0.3899,
+              "tau_b": 0.6892,
+              "rho": 0.824,
+              "macro_ap": 0.9261,
+              "micro_ap": 0.9433,
+              "macro_f1_t05": 0.8908,
+              "micro_f1_t05": 0.8919
+            },
+            "mimic_300": {
+              "accept_rate": 0.97,
+              "llm_call_rate": 0.03,
+              "sys_mae": 0.12492,
+              "full6_mae": 0.20109,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07617,
+                "ci95": [
+                  -0.08941,
+                  -0.06314
+                ],
+                "upper_95_noninf": -0.0651,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34237,
+              "om_cost5_std": 1.5086,
+              "om_cost5_q833": 0.7835,
+              "tau_b": 0.7984,
+              "rho": 0.9192,
+              "macro_ap": 0.8946,
+              "micro_ap": 0.9489,
+              "macro_f1_t05": 0.8596,
+              "micro_f1_t05": 0.8848
+            },
+            "radevalx_100": {
+              "accept_rate": 0.74,
+              "llm_call_rate": 0.26,
+              "sys_mae": 0.27189,
+              "full6_mae": 0.23231,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.03958,
+                "ci95": [
+                  0.01443,
+                  0.06573
+                ],
+                "upper_95_noninf": 0.06156,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0016
+              },
+              "om_mae": 0.86776,
+              "om_cost5_std": 3.805,
+              "om_cost5_q833": 3.1285,
+              "tau_b": 0.6871,
+              "rho": 0.836,
+              "macro_ap": 0.6867,
+              "micro_ap": 0.8951,
+              "macro_f1_t05": 0.5482,
+              "micro_f1_t05": 0.7986,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 31,
+                "TN": 13,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6437,
+                "f1": 0.7832,
+                "specificity": 0.2955,
+                "alert_rate": 0.87
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.07831,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9883,
+              "llm_call_rate": 0.0117,
+              "sys_mae": 0.08752,
+              "full6_mae": 0.17834,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.09082,
+                "ci95": [
+                  -0.09815,
+                  -0.08345
+                ],
+                "upper_95_noninf": -0.08458,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18875,
+              "om_cost5_std": 0.5551,
+              "om_cost5_q833": 0.3823,
+              "tau_b": 0.6739,
+              "rho": 0.8072,
+              "macro_ap": 0.9265,
+              "micro_ap": 0.9397,
+              "macro_f1_t05": 0.893,
+              "micro_f1_t05": 0.8896
+            },
+            "mimic_300": {
+              "accept_rate": 0.9967,
+              "llm_call_rate": 0.0033,
+              "sys_mae": 0.12187,
+              "full6_mae": 0.20109,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07922,
+                "ci95": [
+                  -0.09271,
+                  -0.06601
+                ],
+                "upper_95_noninf": -0.06803,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34712,
+              "om_cost5_std": 1.5083,
+              "om_cost5_q833": 0.7769,
+              "tau_b": 0.793,
+              "rho": 0.9142,
+              "macro_ap": 0.8945,
+              "micro_ap": 0.9485,
+              "macro_f1_t05": 0.8717,
+              "micro_f1_t05": 0.8963
+            },
+            "radevalx_100": {
+              "accept_rate": 0.92,
+              "llm_call_rate": 0.08,
+              "sys_mae": 0.28063,
+              "full6_mae": 0.23231,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04831,
+                "ci95": [
+                  0.02119,
+                  0.07493
+                ],
+                "upper_95_noninf": 0.07096,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0006
+              },
+              "om_mae": 0.92382,
+              "om_cost5_std": 3.8789,
+              "om_cost5_q833": 3.1454,
+              "tau_b": 0.632,
+              "rho": 0.7928,
+              "macro_ap": 0.6793,
+              "micro_ap": 0.8871,
+              "macro_f1_t05": 0.6117,
+              "micro_f1_t05": 0.8054,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 39,
+                "TN": 5,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5895,
+                "f1": 0.7417,
+                "specificity": 0.1136,
+                "alert_rate": 0.95
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09535,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.08904,
+              "full6_mae": 0.17834,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0893,
+                "ci95": [
+                  -0.09682,
+                  -0.08177
+                ],
+                "upper_95_noninf": -0.08296,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19399,
+              "om_cost5_std": 0.5583,
+              "om_cost5_q833": 0.3851,
+              "tau_b": 0.6623,
+              "rho": 0.7955,
+              "macro_ap": 0.9252,
+              "micro_ap": 0.9373,
+              "macro_f1_t05": 0.8899,
+              "micro_f1_t05": 0.8835
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12121,
+              "full6_mae": 0.20109,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07987,
+                "ci95": [
+                  -0.09311,
+                  -0.06666
+                ],
+                "upper_95_noninf": -0.06879,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3473,
+              "om_cost5_std": 1.5092,
+              "om_cost5_q833": 0.7767,
+              "tau_b": 0.7956,
+              "rho": 0.9161,
+              "macro_ap": 0.895,
+              "micro_ap": 0.9489,
+              "macro_f1_t05": 0.8752,
+              "micro_f1_t05": 0.8989
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.28426,
+              "full6_mae": 0.23231,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.05195,
+                "ci95": [
+                  0.02439,
+                  0.07936
+                ],
+                "upper_95_noninf": 0.07496,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0002
+              },
+              "om_mae": 0.95051,
+              "om_cost5_std": 3.9485,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6131,
+              "rho": 0.7788,
+              "macro_ap": 0.686,
+              "micro_ap": 0.8855,
+              "macro_f1_t05": 0.6201,
+              "micro_f1_t05": 0.8065,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 43,
+                "TN": 1,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5657,
+                "f1": 0.7226,
+                "specificity": 0.0227,
+                "alert_rate": 0.99
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.09535,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.08904,
+              "full6_mae": 0.17834,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0893,
+                "ci95": [
+                  -0.09682,
+                  -0.08177
+                ],
+                "upper_95_noninf": -0.08296,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19399,
+              "om_cost5_std": 0.5583,
+              "om_cost5_q833": 0.3851,
+              "tau_b": 0.6623,
+              "rho": 0.7955,
+              "macro_ap": 0.9252,
+              "micro_ap": 0.9373,
+              "macro_f1_t05": 0.8899,
+              "micro_f1_t05": 0.8835
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12121,
+              "full6_mae": 0.20109,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07987,
+                "ci95": [
+                  -0.09311,
+                  -0.06666
+                ],
+                "upper_95_noninf": -0.06879,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3473,
+              "om_cost5_std": 1.5092,
+              "om_cost5_q833": 0.7767,
+              "tau_b": 0.7956,
+              "rho": 0.9161,
+              "macro_ap": 0.895,
+              "micro_ap": 0.9489,
+              "macro_f1_t05": 0.8752,
+              "micro_f1_t05": 0.8989
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.28426,
+              "full6_mae": 0.23231,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.05195,
+                "ci95": [
+                  0.02439,
+                  0.07936
+                ],
+                "upper_95_noninf": 0.07496,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0002
+              },
+              "om_mae": 0.95051,
+              "om_cost5_std": 3.9485,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6131,
+              "rho": 0.7788,
+              "macro_ap": 0.686,
+              "micro_ap": 0.8855,
+              "macro_f1_t05": 0.6201,
+              "micro_f1_t05": 0.8065,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 43,
+                "TN": 1,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5657,
+                "f1": 0.7226,
+                "specificity": 0.0227,
+                "alert_rate": 0.99
+              }
+            }
+          }
+        }
+      }
+    },
+    "KD_Single_G4_21.5k__to__gemma4_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.00902,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.4658,
+              "llm_call_rate": 0.5342,
+              "sys_mae": 0.11778,
+              "full6_mae": 0.16166,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.04388,
+                "ci95": [
+                  -0.04933,
+                  -0.03864
+                ],
+                "upper_95_noninf": -0.03945,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.24456,
+              "om_cost5_std": 0.7706,
+              "om_cost5_q833": 0.6629,
+              "tau_b": 0.6079,
+              "rho": 0.7411,
+              "macro_ap": 0.8906,
+              "micro_ap": 0.8969,
+              "macro_f1_t05": 0.7593,
+              "micro_f1_t05": 0.7344
+            },
+            "mimic_300": {
+              "accept_rate": 0.3933,
+              "llm_call_rate": 0.6067,
+              "sys_mae": 0.16949,
+              "full6_mae": 0.18421,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.01472,
+                "ci95": [
+                  -0.0256,
+                  -0.00487
+                ],
+                "upper_95_noninf": -0.00628,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0024
+              },
+              "om_mae": 0.38123,
+              "om_cost5_std": 1.4818,
+              "om_cost5_q833": 1.1585,
+              "tau_b": 0.7321,
+              "rho": 0.8696,
+              "macro_ap": 0.8914,
+              "micro_ap": 0.886,
+              "macro_f1_t05": 0.696,
+              "micro_f1_t05": 0.7073
+            },
+            "radevalx_100": {
+              "accept_rate": 0.13,
+              "llm_call_rate": 0.87,
+              "sys_mae": 0.28108,
+              "full6_mae": 0.25875,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02233,
+                "ci95": [
+                  0.00772,
+                  0.04023
+                ],
+                "upper_95_noninf": 0.0369,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.001
+              },
+              "om_mae": 0.83108,
+              "om_cost5_std": 2.5903,
+              "om_cost5_q833": 2.4158,
+              "tau_b": 0.5871,
+              "rho": 0.7492,
+              "macro_ap": 0.6856,
+              "micro_ap": 0.858,
+              "macro_f1_t05": 0.4068,
+              "micro_f1_t05": 0.6889,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.04745,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9142,
+              "llm_call_rate": 0.0858,
+              "sys_mae": 0.08861,
+              "full6_mae": 0.16166,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07305,
+                "ci95": [
+                  -0.0795,
+                  -0.06658
+                ],
+                "upper_95_noninf": -0.06758,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19227,
+              "om_cost5_std": 0.6201,
+              "om_cost5_q833": 0.4337,
+              "tau_b": 0.6726,
+              "rho": 0.8074,
+              "macro_ap": 0.9246,
+              "micro_ap": 0.9417,
+              "macro_f1_t05": 0.8815,
+              "micro_f1_t05": 0.878
+            },
+            "mimic_300": {
+              "accept_rate": 0.9367,
+              "llm_call_rate": 0.0633,
+              "sys_mae": 0.12738,
+              "full6_mae": 0.18421,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05684,
+                "ci95": [
+                  -0.072,
+                  -0.04189
+                ],
+                "upper_95_noninf": -0.04462,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34602,
+              "om_cost5_std": 1.5176,
+              "om_cost5_q833": 0.8212,
+              "tau_b": 0.8072,
+              "rho": 0.9263,
+              "macro_ap": 0.8945,
+              "micro_ap": 0.9472,
+              "macro_f1_t05": 0.855,
+              "micro_f1_t05": 0.8739
+            },
+            "radevalx_100": {
+              "accept_rate": 0.67,
+              "llm_call_rate": 0.33,
+              "sys_mae": 0.29355,
+              "full6_mae": 0.25875,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.0348,
+                "ci95": [
+                  0.00833,
+                  0.06242
+                ],
+                "upper_95_noninf": 0.05812,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0092
+              },
+              "om_mae": 0.95177,
+              "om_cost5_std": 3.8519,
+              "om_cost5_q833": 3.143,
+              "tau_b": 0.6342,
+              "rho": 0.7926,
+              "macro_ap": 0.6889,
+              "micro_ap": 0.8821,
+              "macro_f1_t05": 0.4989,
+              "micro_f1_t05": 0.7633,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 36,
+                "TN": 8,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6087,
+                "f1": 0.7568,
+                "specificity": 0.1818,
+                "alert_rate": 0.92
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.06459,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9742,
+              "llm_call_rate": 0.0258,
+              "sys_mae": 0.08644,
+              "full6_mae": 0.16166,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07522,
+                "ci95": [
+                  -0.08199,
+                  -0.06848
+                ],
+                "upper_95_noninf": -0.06958,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18461,
+              "om_cost5_std": 0.5518,
+              "om_cost5_q833": 0.3784,
+              "tau_b": 0.6872,
+              "rho": 0.8204,
+              "macro_ap": 0.9275,
+              "micro_ap": 0.9422,
+              "macro_f1_t05": 0.8943,
+              "micro_f1_t05": 0.8931
+            },
+            "mimic_300": {
+              "accept_rate": 0.9933,
+              "llm_call_rate": 0.0067,
+              "sys_mae": 0.12169,
+              "full6_mae": 0.18421,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06252,
+                "ci95": [
+                  -0.07742,
+                  -0.04764
+                ],
+                "upper_95_noninf": -0.05006,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34677,
+              "om_cost5_std": 1.5065,
+              "om_cost5_q833": 0.7773,
+              "tau_b": 0.7939,
+              "rho": 0.9145,
+              "macro_ap": 0.8947,
+              "micro_ap": 0.9482,
+              "macro_f1_t05": 0.8738,
+              "micro_f1_t05": 0.8963
+            },
+            "radevalx_100": {
+              "accept_rate": 0.83,
+              "llm_call_rate": 0.17,
+              "sys_mae": 0.28207,
+              "full6_mae": 0.25875,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02332,
+                "ci95": [
+                  -0.00511,
+                  0.05278
+                ],
+                "upper_95_noninf": 0.04814,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.1124
+              },
+              "om_mae": 0.94725,
+              "om_cost5_std": 3.8994,
+              "om_cost5_q833": 3.1645,
+              "tau_b": 0.632,
+              "rho": 0.7906,
+              "macro_ap": 0.6928,
+              "micro_ap": 0.8924,
+              "macro_f1_t05": 0.5736,
+              "micro_f1_t05": 0.8027,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 38,
+                "TN": 6,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5957,
+                "f1": 0.7467,
+                "specificity": 0.1364,
+                "alert_rate": 0.94
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09462,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.08904,
+              "full6_mae": 0.16166,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07262,
+                "ci95": [
+                  -0.07961,
+                  -0.06568
+                ],
+                "upper_95_noninf": -0.0668,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19399,
+              "om_cost5_std": 0.5583,
+              "om_cost5_q833": 0.3851,
+              "tau_b": 0.6623,
+              "rho": 0.7955,
+              "macro_ap": 0.9252,
+              "micro_ap": 0.9373,
+              "macro_f1_t05": 0.8899,
+              "micro_f1_t05": 0.8835
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12121,
+              "full6_mae": 0.18421,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.063,
+                "ci95": [
+                  -0.078,
+                  -0.04815
+                ],
+                "upper_95_noninf": -0.05058,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3473,
+              "om_cost5_std": 1.5092,
+              "om_cost5_q833": 0.7767,
+              "tau_b": 0.7956,
+              "rho": 0.9161,
+              "macro_ap": 0.895,
+              "micro_ap": 0.9489,
+              "macro_f1_t05": 0.8752,
+              "micro_f1_t05": 0.8989
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.28426,
+              "full6_mae": 0.25875,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02551,
+                "ci95": [
+                  -0.00494,
+                  0.05706
+                ],
+                "upper_95_noninf": 0.05178,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.095
+              },
+              "om_mae": 0.95051,
+              "om_cost5_std": 3.9485,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6131,
+              "rho": 0.7788,
+              "macro_ap": 0.686,
+              "micro_ap": 0.8855,
+              "macro_f1_t05": 0.6201,
+              "micro_f1_t05": 0.8065,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 43,
+                "TN": 1,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5657,
+                "f1": 0.7226,
+                "specificity": 0.0227,
+                "alert_rate": 0.99
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.10023,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.08904,
+              "full6_mae": 0.16166,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07262,
+                "ci95": [
+                  -0.07961,
+                  -0.06568
+                ],
+                "upper_95_noninf": -0.0668,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19399,
+              "om_cost5_std": 0.5583,
+              "om_cost5_q833": 0.3851,
+              "tau_b": 0.6623,
+              "rho": 0.7955,
+              "macro_ap": 0.9252,
+              "micro_ap": 0.9373,
+              "macro_f1_t05": 0.8899,
+              "micro_f1_t05": 0.8835
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12121,
+              "full6_mae": 0.18421,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.063,
+                "ci95": [
+                  -0.078,
+                  -0.04815
+                ],
+                "upper_95_noninf": -0.05058,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3473,
+              "om_cost5_std": 1.5092,
+              "om_cost5_q833": 0.7767,
+              "tau_b": 0.7956,
+              "rho": 0.9161,
+              "macro_ap": 0.895,
+              "micro_ap": 0.9489,
+              "macro_f1_t05": 0.8752,
+              "micro_f1_t05": 0.8989
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.28426,
+              "full6_mae": 0.25875,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02551,
+                "ci95": [
+                  -0.00494,
+                  0.05706
+                ],
+                "upper_95_noninf": 0.05178,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.095
+              },
+              "om_mae": 0.95051,
+              "om_cost5_std": 3.9485,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6131,
+              "rho": 0.7788,
+              "macro_ap": 0.686,
+              "micro_ap": 0.8855,
+              "macro_f1_t05": 0.6201,
+              "micro_f1_t05": 0.8065,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 43,
+                "TN": 1,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.5657,
+                "f1": 0.7226,
+                "specificity": 0.0227,
+                "alert_rate": 0.99
+              }
+            }
+          }
+        }
+      }
+    },
+    "KD_Dual_Rel_21.5k__to__medgemma2_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.0165,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.63,
+              "llm_call_rate": 0.37,
+              "sys_mae": 0.12096,
+              "full6_mae": 0.17878,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05783,
+                "ci95": [
+                  -0.06384,
+                  -0.05206
+                ],
+                "upper_95_noninf": -0.05294,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.25233,
+              "om_cost5_std": 0.8,
+              "om_cost5_q833": 0.663,
+              "tau_b": 0.6304,
+              "rho": 0.7683,
+              "macro_ap": 0.8919,
+              "micro_ap": 0.9039,
+              "macro_f1_t05": 0.753,
+              "micro_f1_t05": 0.7325
+            },
+            "mimic_300": {
+              "accept_rate": 0.5033,
+              "llm_call_rate": 0.4967,
+              "sys_mae": 0.17137,
+              "full6_mae": 0.20158,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.03021,
+                "ci95": [
+                  -0.04166,
+                  -0.01938
+                ],
+                "upper_95_noninf": -0.02095,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.43028,
+              "om_cost5_std": 1.856,
+              "om_cost5_q833": 1.3676,
+              "tau_b": 0.7372,
+              "rho": 0.8683,
+              "macro_ap": 0.8792,
+              "micro_ap": 0.8943,
+              "macro_f1_t05": 0.7099,
+              "micro_f1_t05": 0.6894
+            },
+            "radevalx_100": {
+              "accept_rate": 0.18,
+              "llm_call_rate": 0.82,
+              "sys_mae": 0.25429,
+              "full6_mae": 0.23117,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02312,
+                "ci95": [
+                  0.00629,
+                  0.04129
+                ],
+                "upper_95_noninf": 0.0382,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.005
+              },
+              "om_mae": 0.70491,
+              "om_cost5_std": 2.8313,
+              "om_cost5_q833": 2.4567,
+              "tau_b": 0.6518,
+              "rho": 0.8074,
+              "macro_ap": 0.7307,
+              "micro_ap": 0.8777,
+              "macro_f1_t05": 0.5188,
+              "micro_f1_t05": 0.7321,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 27,
+                "TN": 17,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6747,
+                "f1": 0.8058,
+                "specificity": 0.3864,
+                "alert_rate": 0.83
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.06143,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9525,
+              "llm_call_rate": 0.0475,
+              "sys_mae": 0.0899,
+              "full6_mae": 0.17878,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08889,
+                "ci95": [
+                  -0.09592,
+                  -0.08178
+                ],
+                "upper_95_noninf": -0.08288,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18797,
+              "om_cost5_std": 0.5911,
+              "om_cost5_q833": 0.4228,
+              "tau_b": 0.6687,
+              "rho": 0.8015,
+              "macro_ap": 0.9236,
+              "micro_ap": 0.94,
+              "macro_f1_t05": 0.8875,
+              "micro_f1_t05": 0.8829
+            },
+            "mimic_300": {
+              "accept_rate": 0.9767,
+              "llm_call_rate": 0.0233,
+              "sys_mae": 0.12592,
+              "full6_mae": 0.20158,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07566,
+                "ci95": [
+                  -0.08901,
+                  -0.06263
+                ],
+                "upper_95_noninf": -0.06461,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34406,
+              "om_cost5_std": 1.533,
+              "om_cost5_q833": 0.8264,
+              "tau_b": 0.8032,
+              "rho": 0.9231,
+              "macro_ap": 0.8976,
+              "micro_ap": 0.9474,
+              "macro_f1_t05": 0.8705,
+              "micro_f1_t05": 0.8878
+            },
+            "radevalx_100": {
+              "accept_rate": 0.82,
+              "llm_call_rate": 0.18,
+              "sys_mae": 0.27403,
+              "full6_mae": 0.23117,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04286,
+                "ci95": [
+                  0.01649,
+                  0.06952
+                ],
+                "upper_95_noninf": 0.06529,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0016
+              },
+              "om_mae": 0.89497,
+              "om_cost5_std": 3.8723,
+              "om_cost5_q833": 3.1598,
+              "tau_b": 0.6699,
+              "rho": 0.8229,
+              "macro_ap": 0.8605,
+              "micro_ap": 0.897,
+              "macro_f1_t05": 0.6844,
+              "micro_f1_t05": 0.7972,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 34,
+                "TN": 10,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6222,
+                "f1": 0.7671,
+                "specificity": 0.2273,
+                "alert_rate": 0.9
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.07026,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9817,
+              "llm_call_rate": 0.0183,
+              "sys_mae": 0.08953,
+              "full6_mae": 0.17878,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.08925,
+                "ci95": [
+                  -0.09666,
+                  -0.08188
+                ],
+                "upper_95_noninf": -0.08303,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18808,
+              "om_cost5_std": 0.5608,
+              "om_cost5_q833": 0.3976,
+              "tau_b": 0.6723,
+              "rho": 0.8042,
+              "macro_ap": 0.9243,
+              "micro_ap": 0.9363,
+              "macro_f1_t05": 0.8905,
+              "micro_f1_t05": 0.8873
+            },
+            "mimic_300": {
+              "accept_rate": 0.9967,
+              "llm_call_rate": 0.0033,
+              "sys_mae": 0.12434,
+              "full6_mae": 0.20158,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07724,
+                "ci95": [
+                  -0.09046,
+                  -0.06415
+                ],
+                "upper_95_noninf": -0.06618,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.35194,
+              "om_cost5_std": 1.5435,
+              "om_cost5_q833": 0.8338,
+              "tau_b": 0.7996,
+              "rho": 0.9198,
+              "macro_ap": 0.8969,
+              "micro_ap": 0.9464,
+              "macro_f1_t05": 0.8798,
+              "micro_f1_t05": 0.8953
+            },
+            "radevalx_100": {
+              "accept_rate": 0.89,
+              "llm_call_rate": 0.11,
+              "sys_mae": 0.27589,
+              "full6_mae": 0.23117,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04472,
+                "ci95": [
+                  0.01849,
+                  0.07123
+                ],
+                "upper_95_noninf": 0.06701,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.001
+              },
+              "om_mae": 0.91619,
+              "om_cost5_std": 3.9287,
+              "om_cost5_q833": 3.1352,
+              "tau_b": 0.6593,
+              "rho": 0.811,
+              "macro_ap": 0.8656,
+              "micro_ap": 0.9028,
+              "macro_f1_t05": 0.5884,
+              "micro_f1_t05": 0.7917,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 36,
+                "TN": 8,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.6044,
+                "f1": 0.7483,
+                "specificity": 0.1818,
+                "alert_rate": 0.91
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.09646,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.09138,
+              "full6_mae": 0.17878,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0874,
+                "ci95": [
+                  -0.09495,
+                  -0.07984
+                ],
+                "upper_95_noninf": -0.08098,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19504,
+              "om_cost5_std": 0.5621,
+              "om_cost5_q833": 0.396,
+              "tau_b": 0.6556,
+              "rho": 0.787,
+              "macro_ap": 0.9224,
+              "micro_ap": 0.9309,
+              "macro_f1_t05": 0.8883,
+              "micro_f1_t05": 0.8811
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12364,
+              "full6_mae": 0.20158,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07794,
+                "ci95": [
+                  -0.09118,
+                  -0.06485
+                ],
+                "upper_95_noninf": -0.06687,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34963,
+              "om_cost5_std": 1.532,
+              "om_cost5_q833": 0.82,
+              "tau_b": 0.8041,
+              "rho": 0.9234,
+              "macro_ap": 0.897,
+              "micro_ap": 0.9468,
+              "macro_f1_t05": 0.8812,
+              "micro_f1_t05": 0.898
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.27851,
+              "full6_mae": 0.23117,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04734,
+                "ci95": [
+                  0.01923,
+                  0.07509
+                ],
+                "upper_95_noninf": 0.07051,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0006
+              },
+              "om_mae": 0.94528,
+              "om_cost5_std": 4.0057,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6267,
+              "rho": 0.7868,
+              "macro_ap": 0.8197,
+              "micro_ap": 0.8967,
+              "macro_f1_t05": 0.6088,
+              "micro_f1_t05": 0.7961,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 41,
+                "TN": 3,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.5729,
+                "f1": 0.7237,
+                "specificity": 0.0682,
+                "alert_rate": 0.96
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.09646,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.09138,
+              "full6_mae": 0.17878,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.0874,
+                "ci95": [
+                  -0.09495,
+                  -0.07984
+                ],
+                "upper_95_noninf": -0.08098,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19504,
+              "om_cost5_std": 0.5621,
+              "om_cost5_q833": 0.396,
+              "tau_b": 0.6556,
+              "rho": 0.787,
+              "macro_ap": 0.9224,
+              "micro_ap": 0.9309,
+              "macro_f1_t05": 0.8883,
+              "micro_f1_t05": 0.8811
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12364,
+              "full6_mae": 0.20158,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07794,
+                "ci95": [
+                  -0.09118,
+                  -0.06485
+                ],
+                "upper_95_noninf": -0.06687,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34963,
+              "om_cost5_std": 1.532,
+              "om_cost5_q833": 0.82,
+              "tau_b": 0.8041,
+              "rho": 0.9234,
+              "macro_ap": 0.897,
+              "micro_ap": 0.9468,
+              "macro_f1_t05": 0.8812,
+              "micro_f1_t05": 0.898
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.27851,
+              "full6_mae": 0.23117,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.04734,
+                "ci95": [
+                  0.01923,
+                  0.07509
+                ],
+                "upper_95_noninf": 0.07051,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.0006
+              },
+              "om_mae": 0.94528,
+              "om_cost5_std": 4.0057,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6267,
+              "rho": 0.7868,
+              "macro_ap": 0.8197,
+              "micro_ap": 0.8967,
+              "macro_f1_t05": 0.6088,
+              "micro_f1_t05": 0.7961,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 41,
+                "TN": 3,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.5729,
+                "f1": 0.7237,
+                "specificity": 0.0682,
+                "alert_rate": 0.96
+              }
+            }
+          }
+        }
+      }
+    },
+    "KD_Dual_Rel_21.5k__to__gemma4_e4b": {
+      "crc_eps_grid": {
+        "eps_0.005": {
+          "tau_locked_on_cal_risk600": 0.00904,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.4633,
+              "llm_call_rate": 0.5367,
+              "sys_mae": 0.12319,
+              "full6_mae": 0.1621,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.03891,
+                "ci95": [
+                  -0.04412,
+                  -0.03391
+                ],
+                "upper_95_noninf": -0.0347,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.2483,
+              "om_cost5_std": 0.781,
+              "om_cost5_q833": 0.6698,
+              "tau_b": 0.6089,
+              "rho": 0.7431,
+              "macro_ap": 0.8893,
+              "micro_ap": 0.8897,
+              "macro_f1_t05": 0.7367,
+              "micro_f1_t05": 0.7137
+            },
+            "mimic_300": {
+              "accept_rate": 0.3567,
+              "llm_call_rate": 0.6433,
+              "sys_mae": 0.17153,
+              "full6_mae": 0.18467,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.01314,
+                "ci95": [
+                  -0.02366,
+                  -0.00356
+                ],
+                "upper_95_noninf": -0.005,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0056
+              },
+              "om_mae": 0.37673,
+              "om_cost5_std": 1.4506,
+              "om_cost5_q833": 1.1377,
+              "tau_b": 0.7347,
+              "rho": 0.8702,
+              "macro_ap": 0.8811,
+              "micro_ap": 0.8804,
+              "macro_f1_t05": 0.6749,
+              "micro_f1_t05": 0.6922
+            },
+            "radevalx_100": {
+              "accept_rate": 0.13,
+              "llm_call_rate": 0.87,
+              "sys_mae": 0.27364,
+              "full6_mae": 0.25734,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.0163,
+                "ci95": [
+                  0.00224,
+                  0.03338
+                ],
+                "upper_95_noninf": 0.03033,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.022
+              },
+              "om_mae": 0.79642,
+              "om_cost5_std": 2.4358,
+              "om_cost5_q833": 2.2759,
+              "tau_b": 0.6131,
+              "rho": 0.7727,
+              "macro_ap": 0.7333,
+              "micro_ap": 0.8629,
+              "macro_f1_t05": 0.4266,
+              "micro_f1_t05": 0.6963,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 37,
+                "TN": 7,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6022,
+                "f1": 0.7517,
+                "specificity": 0.1591,
+                "alert_rate": 0.93
+              }
+            }
+          }
+        },
+        "eps_0.010": {
+          "tau_locked_on_cal_risk600": 0.04973,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9108,
+              "llm_call_rate": 0.0892,
+              "sys_mae": 0.09134,
+              "full6_mae": 0.1621,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07076,
+                "ci95": [
+                  -0.07717,
+                  -0.06435
+                ],
+                "upper_95_noninf": -0.06538,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19174,
+              "om_cost5_std": 0.6213,
+              "om_cost5_q833": 0.4452,
+              "tau_b": 0.6684,
+              "rho": 0.8033,
+              "macro_ap": 0.9219,
+              "micro_ap": 0.94,
+              "macro_f1_t05": 0.8796,
+              "micro_f1_t05": 0.873
+            },
+            "mimic_300": {
+              "accept_rate": 0.9267,
+              "llm_call_rate": 0.0733,
+              "sys_mae": 0.12955,
+              "full6_mae": 0.18467,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05512,
+                "ci95": [
+                  -0.07015,
+                  -0.04039
+                ],
+                "upper_95_noninf": -0.043,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34631,
+              "om_cost5_std": 1.5282,
+              "om_cost5_q833": 0.8518,
+              "tau_b": 0.8124,
+              "rho": 0.9302,
+              "macro_ap": 0.8965,
+              "micro_ap": 0.9436,
+              "macro_f1_t05": 0.8592,
+              "micro_f1_t05": 0.873
+            },
+            "radevalx_100": {
+              "accept_rate": 0.63,
+              "llm_call_rate": 0.37,
+              "sys_mae": 0.29181,
+              "full6_mae": 0.25734,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.03447,
+                "ci95": [
+                  0.00787,
+                  0.06201
+                ],
+                "upper_95_noninf": 0.05786,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.01
+              },
+              "om_mae": 0.94229,
+              "om_cost5_std": 3.8217,
+              "om_cost5_q833": 3.1184,
+              "tau_b": 0.6056,
+              "rho": 0.7693,
+              "macro_ap": 0.8088,
+              "micro_ap": 0.8844,
+              "macro_f1_t05": 0.5503,
+              "micro_f1_t05": 0.7518,
+              "sig_om_det": {
+                "TP": 56,
+                "FP": 36,
+                "TN": 8,
+                "FN": 0,
+                "recall": 1.0,
+                "recall_cp95": [
+                  0.9362,
+                  1.0
+                ],
+                "precision": 0.6087,
+                "f1": 0.7568,
+                "specificity": 0.1818,
+                "alert_rate": 0.92
+              }
+            }
+          }
+        },
+        "eps_0.015": {
+          "tau_locked_on_cal_risk600": 0.06238,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.965,
+              "llm_call_rate": 0.035,
+              "sys_mae": 0.08941,
+              "full6_mae": 0.1621,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07269,
+                "ci95": [
+                  -0.07937,
+                  -0.06594
+                ],
+                "upper_95_noninf": -0.0671,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.18843,
+              "om_cost5_std": 0.5763,
+              "om_cost5_q833": 0.4071,
+              "tau_b": 0.6717,
+              "rho": 0.8042,
+              "macro_ap": 0.9231,
+              "micro_ap": 0.9381,
+              "macro_f1_t05": 0.8898,
+              "micro_f1_t05": 0.8867
+            },
+            "mimic_300": {
+              "accept_rate": 0.98,
+              "llm_call_rate": 0.02,
+              "sys_mae": 0.12481,
+              "full6_mae": 0.18467,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.05986,
+                "ci95": [
+                  -0.07472,
+                  -0.04506
+                ],
+                "upper_95_noninf": -0.04761,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.3421,
+              "om_cost5_std": 1.5212,
+              "om_cost5_q833": 0.8127,
+              "tau_b": 0.8072,
+              "rho": 0.9257,
+              "macro_ap": 0.8977,
+              "micro_ap": 0.9473,
+              "macro_f1_t05": 0.8749,
+              "micro_f1_t05": 0.8919
+            },
+            "radevalx_100": {
+              "accept_rate": 0.85,
+              "llm_call_rate": 0.15,
+              "sys_mae": 0.28104,
+              "full6_mae": 0.25734,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.0237,
+                "ci95": [
+                  -0.00504,
+                  0.05382
+                ],
+                "upper_95_noninf": 0.04881,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.1084
+              },
+              "om_mae": 0.95414,
+              "om_cost5_std": 3.9644,
+              "om_cost5_q833": 3.1714,
+              "tau_b": 0.6373,
+              "rho": 0.7937,
+              "macro_ap": 0.8672,
+              "micro_ap": 0.9031,
+              "macro_f1_t05": 0.5875,
+              "micro_f1_t05": 0.7889,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 37,
+                "TN": 7,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.5978,
+                "f1": 0.7432,
+                "specificity": 0.1591,
+                "alert_rate": 0.92
+              }
+            }
+          }
+        },
+        "eps_0.020": {
+          "tau_locked_on_cal_risk600": 0.07444,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.995,
+              "llm_call_rate": 0.005,
+              "sys_mae": 0.09068,
+              "full6_mae": 0.1621,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07141,
+                "ci95": [
+                  -0.07843,
+                  -0.06439
+                ],
+                "upper_95_noninf": -0.06551,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19279,
+              "om_cost5_std": 0.5599,
+              "om_cost5_q833": 0.3939,
+              "tau_b": 0.6605,
+              "rho": 0.7918,
+              "macro_ap": 0.9233,
+              "micro_ap": 0.9339,
+              "macro_f1_t05": 0.8893,
+              "micro_f1_t05": 0.8837
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12364,
+              "full6_mae": 0.18467,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06103,
+                "ci95": [
+                  -0.07587,
+                  -0.04628
+                ],
+                "upper_95_noninf": -0.0488,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34963,
+              "om_cost5_std": 1.532,
+              "om_cost5_q833": 0.82,
+              "tau_b": 0.8041,
+              "rho": 0.9234,
+              "macro_ap": 0.897,
+              "micro_ap": 0.9468,
+              "macro_f1_t05": 0.8812,
+              "micro_f1_t05": 0.898
+            },
+            "radevalx_100": {
+              "accept_rate": 0.97,
+              "llm_call_rate": 0.03,
+              "sys_mae": 0.27945,
+              "full6_mae": 0.25734,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02211,
+                "ci95": [
+                  -0.00849,
+                  0.05393
+                ],
+                "upper_95_noninf": 0.04817,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.1496
+              },
+              "om_mae": 0.95572,
+              "om_cost5_std": 4.0066,
+              "om_cost5_q833": 3.2098,
+              "tau_b": 0.617,
+              "rho": 0.7766,
+              "macro_ap": 0.8215,
+              "micro_ap": 0.897,
+              "macro_f1_t05": 0.6091,
+              "micro_f1_t05": 0.7973,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 41,
+                "TN": 3,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.5729,
+                "f1": 0.7237,
+                "specificity": 0.0682,
+                "alert_rate": 0.96
+              }
+            }
+          }
+        },
+        "eps_0.030": {
+          "tau_locked_on_cal_risk600": 0.10178,
+          "eval": {
+            "locked_test_1200": {
+              "accept_rate": 0.9992,
+              "llm_call_rate": 0.0008,
+              "sys_mae": 0.09138,
+              "full6_mae": 0.1621,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.07071,
+                "ci95": [
+                  -0.07778,
+                  -0.06367
+                ],
+                "upper_95_noninf": -0.06481,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.19504,
+              "om_cost5_std": 0.5621,
+              "om_cost5_q833": 0.396,
+              "tau_b": 0.6556,
+              "rho": 0.787,
+              "macro_ap": 0.9224,
+              "micro_ap": 0.9309,
+              "macro_f1_t05": 0.8883,
+              "micro_f1_t05": 0.8811
+            },
+            "mimic_300": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.12364,
+              "full6_mae": 0.18467,
+              "non_inferiority": {
+                "delta_sys_minus_ref": -0.06103,
+                "ci95": [
+                  -0.07587,
+                  -0.04628
+                ],
+                "upper_95_noninf": -0.0488,
+                "passes_ni_0010": true,
+                "passes_ni_0015": true,
+                "p_boot_two_sided": 0.0001
+              },
+              "om_mae": 0.34963,
+              "om_cost5_std": 1.532,
+              "om_cost5_q833": 0.82,
+              "tau_b": 0.8041,
+              "rho": 0.9234,
+              "macro_ap": 0.897,
+              "micro_ap": 0.9468,
+              "macro_f1_t05": 0.8812,
+              "micro_f1_t05": 0.898
+            },
+            "radevalx_100": {
+              "accept_rate": 1.0,
+              "llm_call_rate": 0.0,
+              "sys_mae": 0.27851,
+              "full6_mae": 0.25734,
+              "non_inferiority": {
+                "delta_sys_minus_ref": 0.02117,
+                "ci95": [
+                  -0.00965,
+                  0.05293
+                ],
+                "upper_95_noninf": 0.04747,
+                "passes_ni_0010": false,
+                "passes_ni_0015": false,
+                "p_boot_two_sided": 0.169
+              },
+              "om_mae": 0.94528,
+              "om_cost5_std": 4.0057,
+              "om_cost5_q833": 3.2,
+              "tau_b": 0.6267,
+              "rho": 0.7868,
+              "macro_ap": 0.8197,
+              "micro_ap": 0.8967,
+              "macro_f1_t05": 0.6088,
+              "micro_f1_t05": 0.7961,
+              "sig_om_det": {
+                "TP": 55,
+                "FP": 41,
+                "TN": 3,
+                "FN": 1,
+                "recall": 0.9821,
+                "recall_cp95": [
+                  0.9045,
+                  0.9995
+                ],
+                "precision": 0.5729,
+                "f1": 0.7237,
+                "specificity": 0.0682,
+                "alert_rate": 0.96
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "live_benchmarks": {
+    "live_e2e": {
+      "co_resident_vram_mib": 6435,
+      "splits": {
+        "radevalx_100": {
+          "n": 100,
+          "accept_rate": 0.89,
+          "cascade_e2e_ms": {
+            "mean": 19.32,
+            "p50": 4.42,
+            "p95": 138.31,
+            "p99": 147.29
+          },
+          "stage_means_ms": {
+            "s1": 4.5,
+            "lazy_rg": 1.6,
+            "lazy_llm": 13.21
+          },
+          "cascade_q_reports_per_sec": 51.75,
+          "cascade_q_llm_per_sec": 5.69,
+          "always_full6_e2e_mean_ms": 162.35,
+          "always_full6_q_reports_per_sec": 6.16,
+          "speedup_vs_always_full6": 8.4,
+          "vram_observed_mib": 6439
+        },
+        "mimic_300": {
+          "n": 300,
+          "accept_rate": 0.9967,
+          "cascade_e2e_ms": {
+            "mean": 5.67,
+            "p50": 4.76,
+            "p95": 5.89,
+            "p99": 6.33
+          },
+          "stage_means_ms": {
+            "s1": 4.93,
+            "lazy_rg": 0.1,
+            "lazy_llm": 0.64
+          },
+          "cascade_q_reports_per_sec": 176.1,
+          "cascade_q_llm_per_sec": 0.59,
+          "always_full6_e2e_mean_ms": 190.96,
+          "always_full6_q_reports_per_sec": 5.24,
+          "speedup_vs_always_full6": 33.63,
+          "vram_observed_mib": 6573
+        },
+        "locked_test_300": {
+          "n": 300,
+          "accept_rate": 0.98,
+          "cascade_e2e_ms": {
+            "mean": 8.37,
+            "p50": 4.64,
+            "p95": 6.02,
+            "p99": 168.38
+          },
+          "stage_means_ms": {
+            "s1": 4.84,
+            "lazy_rg": 0.42,
+            "lazy_llm": 3.12
+          },
+          "cascade_q_reports_per_sec": 119.37,
+          "cascade_q_llm_per_sec": 2.39,
+          "always_full6_e2e_mean_ms": 180.14,
+          "always_full6_q_reports_per_sec": 5.55,
+          "speedup_vs_always_full6": 21.51,
+          "vram_observed_mib": 7017
+        }
+      }
+    },
+    "native_l3_concurrency": {
+      "two_worker_vram_mib": 11749,
+      "mimic_300": {
+        "np_1": {
+          "completed_requests": 300,
+          "wall_sec": 1.68,
+          "q_reports_per_sec": 178.25,
+          "q_llm_per_sec": 0.59,
+          "accept_rate": 0.9967,
+          "resp_mean_ms": 5.6,
+          "resp_p50_ms": 4.7,
+          "resp_p95_ms": 5.83,
+          "resp_p99_ms": 6.34
+        },
+        "np_2": {
+          "completed_requests": 300,
+          "wall_sec": 1.78,
+          "q_reports_per_sec": 168.1,
+          "q_llm_per_sec": 0.56,
+          "accept_rate": 0.9967,
+          "resp_mean_ms": 11.87,
+          "resp_p50_ms": 4.75,
+          "resp_p95_ms": 12.78,
+          "resp_p99_ms": 22.86
+        },
+        "np_4": {
+          "completed_requests": 300,
+          "wall_sec": 1.76,
+          "q_reports_per_sec": 170.46,
+          "q_llm_per_sec": 0.57,
+          "accept_rate": 0.9967,
+          "resp_mean_ms": 23.32,
+          "resp_p50_ms": 4.83,
+          "resp_p95_ms": 17.92,
+          "resp_p99_ms": 337.67
+        },
+        "np_8": {
+          "completed_requests": 300,
+          "wall_sec": 1.8,
+          "q_reports_per_sec": 166.67,
+          "q_llm_per_sec": 0.56,
+          "accept_rate": 0.9967,
+          "resp_mean_ms": 47.26,
+          "resp_p50_ms": 5.03,
+          "resp_p95_ms": 21.55,
+          "resp_p99_ms": 1754.26
+        }
+      }
+    }
+  },
+  "total_elapsed_sec": 82.1
+}

@@ -1,0 +1,42 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Model weights, GGUFs & checkpoints (never commit)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.gguf
+*.onnx
+models/
+checkpoints/
+
+# Raw clinical datasets, radiographs & private caches (strictly excluded)
+data/
+datasets/
+*.dcm
+*.jpg
+*.jpeg
+*.zip
+*.tar.gz
+*.parquet
+*mimic*raw*
+*rexval*raw*
+
+# C++ build binaries
+cpp/unified_eval
+cpp/e3a_probe
+*.o
+*.so
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

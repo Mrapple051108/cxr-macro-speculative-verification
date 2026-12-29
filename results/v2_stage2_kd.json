@@ -1,0 +1,662 @@
+{
+  "reliability_stats": {
+    "teacher_cat_mae_g4": [
+      0.3264,
+      0.4103,
+      0.0606,
+      0.0716,
+      0.2341,
+      0.1089
+    ],
+    "teacher_cat_mae_mg2": [
+      0.3365,
+      0.4175,
+      0.0846,
+      0.0701,
+      0.2351,
+      0.1075
+    ],
+    "mean_jsd": 0.0173,
+    "active_slot_rate_g4": 0.9888,
+    "active_slot_rate_mg2": 0.9881
+  },
+  "models": {
+    "Sup_Hybrid_21.5k": {
+      "train_sec": 519.8,
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 0.5321,
+          "dev_mae_med": 0.06806,
+          "dev_mae_mean": 0.11288,
+          "dev_macro_ap": 0.8902
+        },
+        {
+          "epoch": 2,
+          "loss": 0.2157,
+          "dev_mae_med": 0.06403,
+          "dev_mae_mean": 0.0912,
+          "dev_macro_ap": 0.8961
+        },
+        {
+          "epoch": 3,
+          "loss": 0.1829,
+          "dev_mae_med": 0.06278,
+          "dev_mae_mean": 0.09315,
+          "dev_macro_ap": 0.8972
+        }
+      ],
+      "dev_1200_all": {
+        "mae_med": 0.06403,
+        "mae_mean": 0.0912,
+        "om_mae_med": 0.145,
+        "om_mae_mean": 0.18904,
+        "om_cost5_med": 0.405,
+        "om_cost5_mean": 0.4499,
+        "om_cost5_q833": 0.3567,
+        "tau_b": 0.6262,
+        "rho": 0.7539,
+        "macro_ap": 0.8961,
+        "micro_ap": 0.9194,
+        "per_cat_ap": {
+          "FP": 0.9452,
+          "OM": 0.8342,
+          "LOC": 0.8962,
+          "SEV": 0.8888,
+          "FC": 0.9807,
+          "OC": 0.8317
+        },
+        "macro_f1_t05": 0.8773,
+        "micro_f1_t05": 0.8783,
+        "brier": 0.04031,
+        "nll": 0.16399,
+        "ms_per_pair": 2.866
+      },
+      "dev_1200_bankA": {
+        "mae_med": 0.03778,
+        "mae_mean": 0.06469,
+        "om_mae_med": 0.07167,
+        "om_mae_mean": 0.11624,
+        "om_cost5_med": 0.3517,
+        "om_cost5_mean": 0.392,
+        "om_cost5_q833": 0.2817,
+        "tau_b": 0.7469,
+        "rho": 0.8786,
+        "macro_ap": 0.9284,
+        "micro_ap": 0.9541,
+        "per_cat_ap": {
+          "FP": 0.9788,
+          "OM": 0.9307,
+          "LOC": 0.863,
+          "SEV": 0.9522,
+          "FC": 0.9869,
+          "OC": 0.8586
+        },
+        "macro_f1_t05": 0.924,
+        "micro_f1_t05": 0.9394,
+        "brier": 0.0197,
+        "nll": 0.09051,
+        "ms_per_pair": 2.866
+      },
+      "dev_1200_bankB_isolated": {
+        "mae_med": 0.09028,
+        "mae_mean": 0.11771,
+        "om_mae_med": 0.21833,
+        "om_mae_mean": 0.26184,
+        "om_cost5_med": 0.4583,
+        "om_cost5_mean": 0.5078,
+        "om_cost5_q833": 0.4317,
+        "tau_b": 0.5173,
+        "rho": 0.6379,
+        "macro_ap": 0.866,
+        "micro_ap": 0.8893,
+        "per_cat_ap": {
+          "FP": 0.9258,
+          "OM": 0.7628,
+          "LOC": 0.9273,
+          "SEV": 0.7848,
+          "FC": 0.9749,
+          "OC": 0.8206
+        },
+        "macro_f1_t05": 0.8346,
+        "micro_f1_t05": 0.8244,
+        "brier": 0.06091,
+        "nll": 0.23747,
+        "ms_per_pair": 2.866
+      },
+      "radevalx_100": {
+        "mae_med": 0.255,
+        "mae_mean": 0.32807,
+        "om_mae_med": 0.93,
+        "om_mae_mean": 0.95339,
+        "om_cost5_med": 3.65,
+        "om_cost5_mean": 3.6382,
+        "om_cost5_q833": 2.97,
+        "tau_b": 0.484,
+        "rho": 0.6344,
+        "macro_ap": 0.6866,
+        "micro_ap": 0.8907,
+        "per_cat_ap": {
+          "FP": 0.8081,
+          "OM": 0.956,
+          "LOC": 0.5556,
+          "SEV": 0.125,
+          "FC": 0.8552,
+          "OC": 0.8198
+        },
+        "macro_f1_t05": 0.5387,
+        "micro_f1_t05": 0.8024,
+        "brier": 0.08966,
+        "nll": 0.33563,
+        "ms_per_pair": 0.945,
+        "sig_om_det_cnt": {
+          "TP": 53,
+          "FP": 41,
+          "TN": 3,
+          "FN": 3,
+          "recall": 0.9464,
+          "recall_cp95": [
+            0.8513,
+            0.9888
+          ],
+          "precision": 0.5638,
+          "f1": 0.7067,
+          "specificity": 0.0682,
+          "alert_rate": 0.94
+        },
+        "sig_om_det_prob": {
+          "TP": 53,
+          "FP": 41,
+          "TN": 3,
+          "FN": 3,
+          "recall": 0.9464,
+          "recall_cp95": [
+            0.8513,
+            0.9888
+          ],
+          "precision": 0.5638,
+          "f1": 0.7067,
+          "specificity": 0.0682,
+          "alert_rate": 0.94
+        }
+      },
+      "mimic_300": {
+        "mae_med": 0.09667,
+        "mae_mean": 0.11722,
+        "om_mae_med": 0.33667,
+        "om_mae_mean": 0.3202,
+        "om_cost5_med": 1.5633,
+        "om_cost5_mean": 1.383,
+        "om_cost5_q833": 0.91,
+        "tau_b": 0.8071,
+        "rho": 0.9221,
+        "macro_ap": 0.8827,
+        "micro_ap": 0.9077,
+        "per_cat_ap": {
+          "FP": 0.9559,
+          "OM": 0.9445,
+          "LOC": 0.9546,
+          "SEV": 0.9813,
+          "FC": 0.8661,
+          "OC": 0.594
+        },
+        "macro_f1_t05": 0.8845,
+        "micro_f1_t05": 0.9052,
+        "brier": 0.04046,
+        "nll": 0.17533,
+        "ms_per_pair": 2.764
+      },
+      "dev_500_iuxray": {
+        "mae_med": 0.03667,
+        "mae_mean": 0.07434,
+        "om_mae_med": 0.042,
+        "om_mae_mean": 0.08368,
+        "om_cost5_med": 0.21,
+        "om_cost5_mean": 0.2753,
+        "om_cost5_q833": 0.17,
+        "tau_b": 0.7476,
+        "rho": 0.8706,
+        "macro_ap": 0.9135,
+        "micro_ap": 0.9348,
+        "per_cat_ap": {
+          "FP": 0.9864,
+          "OM": 0.8866,
+          "LOC": 0.8837,
+          "SEV": 0.9377,
+          "FC": 0.9465,
+          "OC": 0.8401
+        },
+        "macro_f1_t05": 0.886,
+        "micro_f1_t05": 0.9044,
+        "brier": 0.03489,
+        "nll": 0.14527,
+        "ms_per_pair": 2.098
+      }
+    },
+    "KD_Single_G4_21.5k": {
+      "train_sec": 520.1,
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 0.9069,
+          "dev_mae_med": 0.06986,
+          "dev_mae_mean": 0.10462,
+          "dev_macro_ap": 0.8913
+        },
+        {
+          "epoch": 2,
+          "loss": 0.4322,
+          "dev_mae_med": 0.05931,
+          "dev_mae_mean": 0.08849,
+          "dev_macro_ap": 0.9031
+        },
+        {
+          "epoch": 3,
+          "loss": 0.3928,
+          "dev_mae_med": 0.05917,
+          "dev_mae_mean": 0.09138,
+          "dev_macro_ap": 0.9028
+        }
+      ],
+      "dev_1200_all": {
+        "mae_med": 0.05931,
+        "mae_mean": 0.08849,
+        "om_mae_med": 0.14417,
+        "om_mae_mean": 0.19074,
+        "om_cost5_med": 0.4308,
+        "om_cost5_mean": 0.5023,
+        "om_cost5_q833": 0.3725,
+        "tau_b": 0.6407,
+        "rho": 0.7724,
+        "macro_ap": 0.9031,
+        "micro_ap": 0.9261,
+        "per_cat_ap": {
+          "FP": 0.9555,
+          "OM": 0.8601,
+          "LOC": 0.9046,
+          "SEV": 0.8968,
+          "FC": 0.9795,
+          "OC": 0.8218
+        },
+        "macro_f1_t05": 0.8798,
+        "micro_f1_t05": 0.8831,
+        "brier": 0.03547,
+        "nll": 0.14067,
+        "ms_per_pair": 2.942
+      },
+      "dev_1200_bankA": {
+        "mae_med": 0.03806,
+        "mae_mean": 0.07009,
+        "om_mae_med": 0.07833,
+        "om_mae_mean": 0.14156,
+        "om_cost5_med": 0.3717,
+        "om_cost5_mean": 0.4709,
+        "om_cost5_q833": 0.3217,
+        "tau_b": 0.7333,
+        "rho": 0.8664,
+        "macro_ap": 0.926,
+        "micro_ap": 0.9523,
+        "per_cat_ap": {
+          "FP": 0.977,
+          "OM": 0.9233,
+          "LOC": 0.8656,
+          "SEV": 0.9523,
+          "FC": 0.9869,
+          "OC": 0.8507
+        },
+        "macro_f1_t05": 0.918,
+        "micro_f1_t05": 0.9342,
+        "brier": 0.02207,
+        "nll": 0.10273,
+        "ms_per_pair": 2.942
+      },
+      "dev_1200_bankB_isolated": {
+        "mae_med": 0.08056,
+        "mae_mean": 0.10688,
+        "om_mae_med": 0.21,
+        "om_mae_mean": 0.23992,
+        "om_cost5_med": 0.49,
+        "om_cost5_mean": 0.5337,
+        "om_cost5_q833": 0.4233,
+        "tau_b": 0.5562,
+        "rho": 0.6834,
+        "macro_ap": 0.8791,
+        "micro_ap": 0.902,
+        "per_cat_ap": {
+          "FP": 0.9365,
+          "OM": 0.8139,
+          "LOC": 0.9422,
+          "SEV": 0.8064,
+          "FC": 0.9722,
+          "OC": 0.8032
+        },
+        "macro_f1_t05": 0.8452,
+        "micro_f1_t05": 0.8371,
+        "brier": 0.04887,
+        "nll": 0.17861,
+        "ms_per_pair": 2.942
+      },
+      "radevalx_100": {
+        "mae_med": 0.255,
+        "mae_mean": 0.28426,
+        "om_mae_med": 0.95,
+        "om_mae_mean": 0.95051,
+        "om_cost5_med": 3.87,
+        "om_cost5_mean": 3.9485,
+        "om_cost5_q833": 3.2,
+        "tau_b": 0.6131,
+        "rho": 0.7788,
+        "macro_ap": 0.686,
+        "micro_ap": 0.8855,
+        "per_cat_ap": {
+          "FP": 0.8087,
+          "OM": 0.9747,
+          "LOC": 0.2262,
+          "SEV": 0.5,
+          "FC": 0.867,
+          "OC": 0.7391
+        },
+        "macro_f1_t05": 0.6201,
+        "micro_f1_t05": 0.8065,
+        "brier": 0.07225,
+        "nll": 0.23562,
+        "ms_per_pair": 0.947,
+        "sig_om_det_cnt": {
+          "TP": 56,
+          "FP": 43,
+          "TN": 1,
+          "FN": 0,
+          "recall": 1.0,
+          "recall_cp95": [
+            0.9362,
+            1.0
+          ],
+          "precision": 0.5657,
+          "f1": 0.7226,
+          "specificity": 0.0227,
+          "alert_rate": 0.99
+        },
+        "sig_om_det_prob": {
+          "TP": 55,
+          "FP": 43,
+          "TN": 1,
+          "FN": 1,
+          "recall": 0.9821,
+          "recall_cp95": [
+            0.9045,
+            0.9995
+          ],
+          "precision": 0.5612,
+          "f1": 0.7143,
+          "specificity": 0.0227,
+          "alert_rate": 0.98
+        }
+      },
+      "mimic_300": {
+        "mae_med": 0.09444,
+        "mae_mean": 0.12121,
+        "om_mae_med": 0.31,
+        "om_mae_mean": 0.3473,
+        "om_cost5_med": 1.4567,
+        "om_cost5_mean": 1.5092,
+        "om_cost5_q833": 0.7767,
+        "tau_b": 0.7956,
+        "rho": 0.9161,
+        "macro_ap": 0.895,
+        "micro_ap": 0.9489,
+        "per_cat_ap": {
+          "FP": 0.9658,
+          "OM": 0.9722,
+          "LOC": 0.9442,
+          "SEV": 0.985,
+          "FC": 0.9107,
+          "OC": 0.5923
+        },
+        "macro_f1_t05": 0.8752,
+        "micro_f1_t05": 0.8989,
+        "brier": 0.03881,
+        "nll": 0.14386,
+        "ms_per_pair": 2.696
+      },
+      "dev_500_iuxray": {
+        "mae_med": 0.096,
+        "mae_mean": 0.12044,
+        "om_mae_med": 0.1,
+        "om_mae_mean": 0.18855,
+        "om_cost5_med": 0.316,
+        "om_cost5_mean": 0.4208,
+        "om_cost5_q833": 0.344,
+        "tau_b": 0.6749,
+        "rho": 0.8032,
+        "macro_ap": 0.8897,
+        "micro_ap": 0.9088,
+        "per_cat_ap": {
+          "FP": 0.9895,
+          "OM": 0.7765,
+          "LOC": 0.8821,
+          "SEV": 0.9429,
+          "FC": 0.937,
+          "OC": 0.8099
+        },
+        "macro_f1_t05": 0.8154,
+        "micro_f1_t05": 0.8348,
+        "brier": 0.05491,
+        "nll": 0.21272,
+        "ms_per_pair": 2.014
+      }
+    },
+    "KD_Dual_Rel_21.5k": {
+      "train_sec": 521.0,
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 0.9086,
+          "dev_mae_med": 0.07097,
+          "dev_mae_mean": 0.10634,
+          "dev_macro_ap": 0.8915
+        },
+        {
+          "epoch": 2,
+          "loss": 0.4299,
+          "dev_mae_med": 0.06139,
+          "dev_mae_mean": 0.09046,
+          "dev_macro_ap": 0.9022
+        },
+        {
+          "epoch": 3,
+          "loss": 0.3914,
+          "dev_mae_med": 0.06153,
+          "dev_mae_mean": 0.0927,
+          "dev_macro_ap": 0.9038
+        }
+      ],
+      "dev_1200_all": {
+        "mae_med": 0.06139,
+        "mae_mean": 0.09046,
+        "om_mae_med": 0.14,
+        "om_mae_mean": 0.18947,
+        "om_cost5_med": 0.4167,
+        "om_cost5_mean": 0.5004,
+        "om_cost5_q833": 0.355,
+        "tau_b": 0.6327,
+        "rho": 0.7625,
+        "macro_ap": 0.9022,
+        "micro_ap": 0.919,
+        "per_cat_ap": {
+          "FP": 0.9447,
+          "OM": 0.8564,
+          "LOC": 0.9064,
+          "SEV": 0.8969,
+          "FC": 0.9802,
+          "OC": 0.8286
+        },
+        "macro_f1_t05": 0.8781,
+        "micro_f1_t05": 0.8801,
+        "brier": 0.03676,
+        "nll": 0.14528,
+        "ms_per_pair": 2.941
+      },
+      "dev_1200_bankA": {
+        "mae_med": 0.03722,
+        "mae_mean": 0.07099,
+        "om_mae_med": 0.075,
+        "om_mae_mean": 0.13855,
+        "om_cost5_med": 0.355,
+        "om_cost5_mean": 0.4679,
+        "om_cost5_q833": 0.2983,
+        "tau_b": 0.7364,
+        "rho": 0.8689,
+        "macro_ap": 0.927,
+        "micro_ap": 0.9534,
+        "per_cat_ap": {
+          "FP": 0.9771,
+          "OM": 0.9286,
+          "LOC": 0.8682,
+          "SEV": 0.9543,
+          "FC": 0.9851,
+          "OC": 0.8487
+        },
+        "macro_f1_t05": 0.9182,
+        "micro_f1_t05": 0.9333,
+        "brier": 0.02218,
+        "nll": 0.10354,
+        "ms_per_pair": 2.941
+      },
+      "dev_1200_bankB_isolated": {
+        "mae_med": 0.08556,
+        "mae_mean": 0.10992,
+        "om_mae_med": 0.205,
+        "om_mae_mean": 0.24039,
+        "om_cost5_med": 0.4783,
+        "om_cost5_mean": 0.5328,
+        "om_cost5_q833": 0.4117,
+        "tau_b": 0.5376,
+        "rho": 0.6613,
+        "macro_ap": 0.8755,
+        "micro_ap": 0.8884,
+        "per_cat_ap": {
+          "FP": 0.9195,
+          "OM": 0.8026,
+          "LOC": 0.9413,
+          "SEV": 0.7989,
+          "FC": 0.9752,
+          "OC": 0.8157
+        },
+        "macro_f1_t05": 0.8417,
+        "micro_f1_t05": 0.8321,
+        "brier": 0.05134,
+        "nll": 0.18703,
+        "ms_per_pair": 2.941
+      },
+      "radevalx_100": {
+        "mae_med": 0.255,
+        "mae_mean": 0.27851,
+        "om_mae_med": 0.95,
+        "om_mae_mean": 0.94528,
+        "om_cost5_med": 3.95,
+        "om_cost5_mean": 4.0057,
+        "om_cost5_q833": 3.2,
+        "tau_b": 0.6267,
+        "rho": 0.7868,
+        "macro_ap": 0.8197,
+        "micro_ap": 0.8967,
+        "per_cat_ap": {
+          "FP": 0.8196,
+          "OM": 0.9765,
+          "LOC": 0.5,
+          "SEV": 1.0,
+          "FC": 0.8824,
+          "OC": 0.7397
+        },
+        "macro_f1_t05": 0.6088,
+        "micro_f1_t05": 0.7961,
+        "brier": 0.06706,
+        "nll": 0.21915,
+        "ms_per_pair": 0.933,
+        "sig_om_det_cnt": {
+          "TP": 55,
+          "FP": 41,
+          "TN": 3,
+          "FN": 1,
+          "recall": 0.9821,
+          "recall_cp95": [
+            0.9045,
+            0.9995
+          ],
+          "precision": 0.5729,
+          "f1": 0.7237,
+          "specificity": 0.0682,
+          "alert_rate": 0.96
+        },
+        "sig_om_det_prob": {
+          "TP": 54,
+          "FP": 41,
+          "TN": 3,
+          "FN": 2,
+          "recall": 0.9643,
+          "recall_cp95": [
+            0.8769,
+            0.9956
+          ],
+          "precision": 0.5684,
+          "f1": 0.7152,
+          "specificity": 0.0682,
+          "alert_rate": 0.95
+        }
+      },
+      "mimic_300": {
+        "mae_med": 0.09667,
+        "mae_mean": 0.12364,
+        "om_mae_med": 0.31,
+        "om_mae_mean": 0.34963,
+        "om_cost5_med": 1.4567,
+        "om_cost5_mean": 1.532,
+        "om_cost5_q833": 0.82,
+        "tau_b": 0.8041,
+        "rho": 0.9234,
+        "macro_ap": 0.897,
+        "micro_ap": 0.9468,
+        "per_cat_ap": {
+          "FP": 0.9662,
+          "OM": 0.9712,
+          "LOC": 0.9534,
+          "SEV": 0.9779,
+          "FC": 0.9131,
+          "OC": 0.6001
+        },
+        "macro_f1_t05": 0.8812,
+        "micro_f1_t05": 0.898,
+        "brier": 0.03969,
+        "nll": 0.14712,
+        "ms_per_pair": 3.129
+      },
+      "dev_500_iuxray": {
+        "mae_med": 0.09467,
+        "mae_mean": 0.11611,
+        "om_mae_med": 0.068,
+        "om_mae_mean": 0.15661,
+        "om_cost5_med": 0.292,
+        "om_cost5_mean": 0.4186,
+        "om_cost5_q833": 0.302,
+        "tau_b": 0.6821,
+        "rho": 0.8114,
+        "macro_ap": 0.9004,
+        "micro_ap": 0.9202,
+        "per_cat_ap": {
+          "FP": 0.9893,
+          "OM": 0.8228,
+          "LOC": 0.8861,
+          "SEV": 0.9461,
+          "FC": 0.9386,
+          "OC": 0.8197
+        },
+        "macro_f1_t05": 0.829,
+        "micro_f1_t05": 0.8439,
+        "brier": 0.05296,
+        "nll": 0.20745,
+        "ms_per_pair": 2.178
+      }
+    }
+  },
+  "total_elapsed_sec": 3948.0
+}
