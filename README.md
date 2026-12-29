@@ -51,6 +51,16 @@ All core headline numbers below are directly reproducible from the anonymized pe
 
 ```text
 cxr-macro-speculative-verification/
+├── course_submission/
+│   ├── ieee_main_paper.tex                         # Concise IEEE two-column LaTeX source (7 pages, <= 10-page limit)
+│   ├── ieee_main_paper.pdf                         # Compiled IEEE two-column main paper PDF (7 pages)
+│   ├── supplementary_material.tex                  # Unlimited-length companion supplement LaTeX source
+│   └── supplementary_material.pdf                  # Compiled companion supplement PDF (6 pages)
+├── arxiv/
+│   ├── main.tex                                    # Pure-ASCII pdflatex arXiv preprint source
+│   ├── main_preview.pdf                            # Compiled 25-page arXiv preview PDF
+│   ├── ARXIV_SUBMISSION_METADATA.md                # Ready-to-paste arXiv metadata & 1,890-char abstract
+│   └── figures/                                    # 11 crisp 300-DPI English figures (incl. Fig 1 architecture PNG)
 ├── paper/
 │   ├── KG2026_Final_Academic_Paper_EN.md           # Full English manuscript
 │   ├── KG2026_Final_Academic_Paper_EN.pdf          # Compiled English PDF (30 pages)

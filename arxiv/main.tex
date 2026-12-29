@@ -1,0 +1,1008 @@
+\pdfoutput=1
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
+\emergencystretch=3em
+
+\title{\textbf{Risk-Constrained Macro-Speculative Inference for Chest Radiology Report Factual Verification}\\
+\large From Lightweight Distributional Drafting to Conflict-Aware Selective Large-Model Verification}
+
+\author{Junjie Zeng\\
+Zhejiang Sci-Tech University\\
+\texttt{2024337621135@mail.zstu.edu.cn}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) enable fine-grained factual verification of chest X-ray (CXR) reports, yet exhaustive verification is costly and relative advantages shift across distributions and modalities. We propose Task-Level Macro-Speculative Verification (Draft-Gate-Sparse-Verify), letting a lightweight predictor handle routine reports while escalating high-risk cases to conflict-aware LLM verification under a positive-excess-loss budget. On 11,307 patient-disjoint MIMIC-CXR-derived subjects, we upgrade a 110M biomedical encoder into a single-forward distributional drafter via anti-shortcut proxy supervision and dual-teacher distillation (Gemma4:E4B, MedGemma2:E4B), lock thresholds on 600 independent patients with tie-safe finite-grid Conformal Risk Control ($B_L=5.0, \epsilon=0.015$), and invoke on-demand RadGraph 7-attribute Hungarian conflict graphs (G3) plus native libllama.so batched-template verification ($\lambda=0.8$) strictly on escalated cases. Across 100\% of three queues on one V100-16GB GPU, the unified G3 cascade escalates 45/1,200 held-out patients (96.25\% accept), cutting MAE from 0.0635 to 0.0600 ($p=0.0070$, Holm 0.0070; Micro-F1 0.8909, $R^+=0.0066 \le 0.015$) and mean latency from 185.42 to 10.77 ms (92.77 pairs/s, 17.21x vs.\ always-verify; same-session 46-case baseline 15.04x). Gains concentrate on unseen lexical Rule Set B zero-error false-alarm suppression while multi-error mixtures trail drafting. Full G3 beats no-graph verification on locked\_test ($p=0.0008$) and radiologist RadEvalX ($p=0.0090$; with A0 prior $p=0.0280$), whereas frozen proxy thresholds overshoot OOD ($R^+=0.0512$). In an independent 1,000-patient reference-free frontal CXR task, medical fusion lifts AP ($0.8735 \to 0.8911$, OM $+14.04$ pts) while zero-shot 4B VLMs show no consistent review gain. Code: \url{https://github.com/Mrapple051108/cxr-macro-speculative-verification}.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Chest Radiology Report Verification; Task-Level Macro-Speculative Inference; Risk-Controlled Model Cascades; Assertion-Conflict Knowledge Graph; Structured LLM Inference; Reference-Free Image--Text Verification.
+
+\vspace{4pt}
+\noindent\textbf{Code \& Reproducibility:} \url{https://github.com/Mrapple051108/cxr-macro-speculative-verification}
+
+\section{Introduction}
+\subsection{The Accuracy--Compute Dilemma in Clinical Report Verification}
+Automated chest X-ray (CXR) report generation is increasingly integrated into clinical drafting workflows, yet candidate reports commonly exhibit six categories of factual clinical errors: false prediction (\texttt{\small FP}), omission (\texttt{\small OM}), location/laterality error (\texttt{\small LOC}), severity error (\texttt{\small SEV}), false prior comparison (\texttt{\small FC}), and omitted prior comparison (\texttt{\small OC}) \cite{ref1,ref2}. Surface n-gram metrics (BLEU, ROUGE) miss polarity inversions and anatomical mismatches, whereas invoking an LLM for exhaustive structured verification on every report requires \texttt{\small 2.5}--\texttt{\small 3.6 s/\allowbreak{}pair} on a single V100-16GB GPU, blocking high-throughput hospital quality assurance.
+
+By contrast, lightweight biomedical encoders such as 110M original \texttt{\small CREPE-BiomedBERT} \cite{ref3} run in under \texttt{\small 5 ms} per forward pass, yet degrade noticeably in count accuracy and category detection on longer reports, institutional shifts, and omission-heavy radiologist benchmarks (\texttt{\small RadEvalX}). The central deployment challenge is therefore: \textbf{can a lightweight predictor verify the vast majority of routine reports at millisecond speed while escalating only high-risk cases to an LLM verifier under an explicit risk constraint?}
+
+\subsection{Core Idea, Architecture Overview, and Reader Quick-Guide}
+Classical token-level speculative decoding \cite{ref4} drafts tokens with a small model and verifies them in parallel with a target model to preserve exact token distributions. In structured radiology verification, however, the primary bottleneck is not long free-text decoding, but \textbf{repeating expensive entity-graph extraction, prompt prefill, and multi-category judgment on every report}. Appendix B confirms in a 2$\times$2 factorial experiment that token-level speculative decoding degrades latency when paired with concise structured outputs.
+
+We therefore lift speculation to the report level via \textbf{Task-Level Macro-Speculative Verification (\texttt{\small Draft}--\texttt{\small Gate}--\texttt{\small Sparse}--\texttt{\small Verify})}:
+
+\begin{quote}\small \textbf{Core Definition}: We define macro-speculation as report-level selective computation at the intersection of selective prediction, risk-controlled model cascades, and learning to defer. A lightweight predictor outputs full structured error count distributions and uncertainty signals; an independently calibrated gate decides whether to accept the draft directly or escalate to an LLM verifier. Two boundaries are explicit: (1) \textbf{"acceptance"} solely means adopting the lightweight predictor and skipping LLM verification---\textbf{it never indicates clinical sign-off or approval for patient release}; (2) our statistical objective controls excess task risk relative to a fixed verification baseline---\textbf{we make no claim of exact output-distribution equivalence with the target LLM or lossless token-level rejection sampling}.\end{quote}
+\textbf{Quick-Guide: How Does This System Verify a Report?}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+\item \textbf{1. Lightweight Error Predictor (\texttt{\small Draft})}: A 110M biomedical encoder predicts discrete count distributions and uncertainty across six clinical error categories (\texttt{\small \textasciitilde{}4.5}--\texttt{\small 4.9 ms/\allowbreak{}pair} live stage timing).
+\item \textbf{2. Report-Level Risk Gate (\texttt{\small Gate})}: Using an independently calibrated threshold, the gate decides whether to accept the draft or escalate the report.
+\item \textbf{3. On-Demand Knowledge Conflict Extraction (\texttt{\small Sparse})}: \textbf{Only for escalated reports}, \texttt{\small RadGraph} extracts clinical entities and relations to build an assertion-level conflict subgraph.
+\item \textbf{4. Heterogeneous LLM Verifier (\texttt{\small Verify})}: An in-process native batched-template engine re-evaluates all six categories on escalated reports.
+\end{itemize}
+Throughout the paper, we compare three execution modes: \textbf{drafter only}, \textbf{always verify all six categories}, and \textbf{risk-controlled selective verification (cascade)}. When reading plots and tables: lower is better ($\downarrow$) for count \texttt{\small MAE}, omission \texttt{\small Cost(5)}, and latency; higher is better ($\uparrow$) for \texttt{\small AP}, \texttt{\small F1}, \texttt{\small AUROC}, \texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b}, and effective throughput.
+
+\begin{table}[t]
+\centering
+\caption{Quick Reference for the Six Chest Radiology Clinical Error Categories}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{cll}
+\toprule
+Code & Category Name & Concrete Clinical Example \\
+\midrule
+\textbf{\texttt{\small FP}} & False Prediction / Finding & Candidate reports "right pleural effusion" when reference evidence shows none \\
+\textbf{\texttt{\small OM}} & Omission & Reference documents "pneumothorax", omitted by candidate \\
+\textbf{\texttt{\small LOC}} & Location / Laterality Error & Pathology is in the left lower lobe, misreported as right lung \\
+\textbf{\texttt{\small SEV}} & Severity Error & Mild cardiomegaly misreported as severe \\
+\textbf{\texttt{\small FC}} & False Prior Comparison & Candidate claims "improved compared to prior" without supporting evidence \\
+\textbf{\texttt{\small OC}} & Omitted Prior Comparison & Reference notes "decreased effusion since prior", omitted by candidate \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+Figure 1 illustrates the four-stage text verification workflow and visually separates the independent reference-free frontal CXR extension below.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig01_architecture_en.png}
+\caption{Report-level selective verification framework and independent CXR extension. The primary path verifies reference-based text reports by predicting 6-category error distributions upfront and invoking conflict-graph extraction plus LLM verification solely on escalated reports (acceptance proportions from the 1,200-case quality split; stage timing from live runtime tests); the bottom dashed block shows the independent reference-free frontal CXR task.}
+\end{figure}
+\subsection{Research Questions and Main Contributions}
+This study answers three focused research questions along one unified spine:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+\item \textbf{RQ1 (Drafter Quality \& Cross-Domain Transfer)}: Can large-scale anti-shortcut proxy supervision and reliability-weighted dual-teacher distillation strengthen a 110M lightweight predictor without training or fine-tuning on target radiologist labels (while disclosing that \texttt{\small RadEvalX} participated in earlier exploratory model screening)?
+\item \textbf{RQ2 (Risk-Controlled Cascades, Conflict Graphs \& Single-GPU Efficiency)}: When integrating finite-sample CRC gating, on-demand \texttt{\small RadGraph} assertion-conflict graphs, and native batched template verification on a single GPU, what accuracy, risk, and throughput profiles arise across in-distribution and distribution-shifted regimes?
+\item \textbf{RQ3 (Reference-Free CXR Extension \& Relative Capability Reversal)}: When extending the same paradigm to frontal CXR image--report verification without reference reports, which error categories gain from medical visual evidence, and how effectively do zero-shot VLMs serve as verifiers?
+\end{itemize}
+Our three core contributions are:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Large-Scale Distributional Drafting \& Unconfounded 5-Rung Distillation Attribution (Draft)}: Using 11,307 strictly patient-disjoint clinical subjects, our 110M distributional drafter cuts in-distribution count \texttt{\small MAE} from \texttt{\small 0.2581} to \texttt{\small 0.0635} (\texttt{\small Macro-AP = 0.9226}, \texttt{\small Micro-F1 = 0.8805}) and improves zero-target-training transfer on \texttt{\small RadEvalX} (\texttt{\small Mean/\allowbreak{}Median MAE = 0.2785 /\allowbreak{} 0.2550}); adding an \textbf{unfiltered single-teacher control} completes an unconfounded 5-rung causal ladder revealing that \texttt{\small RadEvalX} expected-MAE gains stem from dense soft-logit distillation (\texttt{\small p = 0.0001}) and avoiding aggressive teacher error filtering (\texttt{\small p = 0.0004}), whereas adding the second medical teacher significantly improves \texttt{\small IU dev\_\allowbreak{}500} (\texttt{\small p = 0.0001}) and reliability weighting recovers \texttt{\small locked\_\allowbreak{}test} Mean MAE (\texttt{\small p = 0.0130}) with lowest \texttt{\small Brier (0.06706)}.
+\item \textbf{Unified Executable Risk Cascade, KG Mechanism Dissection \& Exact Full-Queue Efficiency (Gate + Sparse + Verify)}: With a complete finite-grid proof and tie-safe CRC implementation ($B_L=5.0$) on 600 independent patients, \textbf{one unified \texttt{\small bs=1} executable \texttt{\small G3} pipeline at the exact 45-escalation (\texttt{\small 96.25\%}) operating point} jointly delivers quality and full-queue V100 timing (\texttt{\small 1,200 /\allowbreak{} 300 /\allowbreak{} 100} items, polled peak VRAM, and \texttt{\small 2,200 + 600} auditable per-sample records with count, rank, probability, \texttt{\small G0}, and per-sample KG signals): \texttt{\small MAE = 0.0600} (\texttt{\small p\_\allowbreak{}boot = 0.0070}, Holm \texttt{\small 0.0070}; \texttt{\small Micro-F1 = 0.8909}, \texttt{\small Brier = 0.0338}; deduplicated/denoised \texttt{\small n = 1,167, p = 0.0102}), cutting exact 45-esc live latency \texttt{\small 185.42 }$\to$\texttt{\small  10.77 ms} (\texttt{\small 92.77 pairs/\allowbreak{}s}, \textbf{\texttt{\small 17.21}$\times$}; same-session Stage 6 46-esc baseline \texttt{\small 15.04}$\times$); on knowledge graphs, capacity-parity (\texttt{\small [:6]}) 2$\times$2 factorial, greedy/entity-only ablations, and zero-LLM intrinsic audits (\texttt{\small RadEvalX} omission $\rho$\texttt{\small  = 0.745, AUROC = 0.890}, total \texttt{\small AUROC = 0.926}) scope unmatched positive entities as the primary count-MAE driver and rare-class hits / \texttt{\small G3+A0} (\texttt{\small AP4 = 0.8060}) as the attribute-edge regime.
+\item \textbf{Reference-Free Frontal CXR Extension \& Capability Boundary (Multimodal Extension)}: Restricting visual prediction to four image-observable categories \texttt{\small \{FP, OM, LOC, SEV\}} plus an explicit \texttt{\small Prior Comparison Not Assessable} state, we demonstrate on 1,000 unseen patients that 15k \texttt{\small BiomedCLIP} fusion yields significant visual gains ($\Delta$\texttt{\small AP = +0.0175}, $p=0.0020$; \texttt{\small OM +14.04} pts, \texttt{\small FP +4.04} pts) and strong image-shuffle sensitivity ($\Delta$\texttt{\small AP = +0.0365}, $p=0.0002$), whereas zero-shot 4B VLMs on a 120-case slice (\texttt{\small AP 0.731}--\texttt{\small 0.734}) fail to establish a reliable verification advantage over the fine-tuned drafter.
+\end{enumerate}
+\section{Related Work}
+\subsection{Radiology Report Factual Verification and Structured Error Counting}
+Chest report verification has moved from surface n-gram overlap to clinical entity--relation extraction (\texttt{\small RadGraph} \cite{ref5}), clinical error taxonomies (\texttt{\small ReXVal} \cite{ref1}), and fine-grained medical LLM auditing (\texttt{\small RadEval} \cite{ref2}). \texttt{\small CREPE} \cite{ref3} regresses six error counts with BiomedBERT at millisecond speed but exhibits limited calibration and ranking on longer or omission-dense reports. Domain-adapted medical LLMs (\texttt{\small MedGemma} \cite{ref6}) provide stronger reasoning at multi-second single-GPU latency.
+
+\subsection{Knowledge Conflict Modeling and Medical Image--Text Consistency}
+Assertion-level extraction (concept--anatomy--polarity--laterality--severity) offers interpretable symbolic evidence \cite{ref5,ref7}, and dummy-node Hungarian alignment surfaces explicit polarity and attribute discrepancies. In reference-free settings, biomedical vision--language encoders (\texttt{\small BiomedCLIP} \cite{ref8}, \texttt{\small MedSigLIP} \cite{ref9}) enable direct radiograph--report verification, yet proxy benchmarks often retain text shortcuts and seldom isolate visually unobservable prior comparisons.
+
+\subsection{Model Cascades, Selective Prediction, and Risk Control}
+Selective prediction \cite{ref10}, learning to defer \cite{ref11}, and model cascades \cite{ref12} optimize cost--quality trade-offs across heterogeneous models. Conformal Risk Control (CRC) \cite{ref13} and Learn-then-Test \cite{ref14} furnish finite-sample expected risk bounds for bounded monotone losses under exchangeability. How risk-controlled cascades behave when large-scale fine-tuning lets lightweight drafters surpass zero-shot verifiers in-distribution---while capability reverses again under OOD clinical annotation shifts---remains under-characterized in radiology verification.
+
+\subsection{Speculative Decoding and Efficient Structured LLM Inference}
+Token-level speculative decoding \cite{ref4} accelerates long free-form generation while preserving output distributions. For fixed-schema JSON extraction, constrained decoders (GBNF \cite{ref15}, XGrammar \cite{ref16}) mask vocabularies token by token. Batched template prefill with direct raw-digit logit extraction inside \texttt{\small libllama.so} provides an engine-level optimization complementary to report-level selective computation.
+
+\section{Methodology: Task-Level Macro-Speculative Verification}
+\subsection{Problem Formulation, Output Space, and Exact Risk Decomposition}
+Given input $x_i = (E_i, C_i)$ pairing clinical evidence $E_i$ (reference report $R_i$ in text verification, or frontal radiograph $I_i$ in reference-free verification) with candidate report $C_i$, the lightweight predictor $D_\theta$ outputs structured count distributions, presence probabilities, and uncertainty features $D_\theta(x_i) = (\hat{\mathbf{y}}_i^D, \mathbf{p}_i^D, \mathbf{r}_i^D)$. Using scalar risk score $s(x_i)$ and threshold $\tau$, the gate outputs binary acceptance $A_\tau(x_i) = \mathbf{1}[s(x_i) \le \tau] \in \{0, 1\}$, triggering conflict graph construction $G_i$ and verifier $V_\phi(x_i, G_i, \mathcal{S}_i)$ strictly when $A_\tau(x_i) = 0$:
+
+\begin{equation*}
+\hat{\mathbf{y}}_i^{\pi} = \begin{cases} \hat{\mathbf{y}}_i^D, & A_\tau(x_i) = 1 \text{ (accept draft)} \\ \hat{\mathbf{y}}_i^V, & A_\tau(x_i) = 0 \text{ (escalate to verifier)} \end{cases}
+\end{equation*}
+Our system objective minimizes expected end-to-end latency subject to an excess risk budget $\epsilon$ relative to fixed verifier baseline $V$:
+
+\begin{equation*}
+\min_{\theta,\phi,\pi}\ \mathbb{E}\!\Big[T_D(X) + T_{\text{gate}}(X) + \big(1 - A_\tau(X)\big)\big(T_G(X) + T_V(X, \mathcal{S})\big)\Big] \quad \text{s.t.}\quad R_{\text{task}}(\pi) - R_{\text{task}}(V) \le \epsilon
+\end{equation*}
+\textbf{Risk Decomposition and Escalated Review Value}: Defining per-report loss difference $d_i = \ell(D_i, Y_i) - \ell(V_i, Y_i)$ and acceptance rate $C_\tau = P(A_\tau=1)$, net excess risk over always-verify decomposes identically as:
+
+\begin{equation*}
+R_\pi - R_V = \mathbb{E}[A_\tau d_i] = \underbrace{\mathbb{E}\!\big[A_\tau (d_i)_+\big]}_{R_+\ \text{positive excess loss from acceptance}} - \underbrace{\mathbb{E}\!\big[A_\tau (-d_i)_+\big]}_{R_-\ \text{error reduction from better drafts}}
+\end{equation*}
+Relative to deploying the standalone drafter $D$, the overall error reduction contributed by verification equals:
+
+\begin{equation*}
+\Delta_{\text{review}} = R_D - R_\pi = (1 - C_\tau)\,G_{\text{review}}, \qquad G_{\text{review}} = \mathbb{E}[\ell_D - \ell_V \mid A_\tau = 0]
+\end{equation*}
+where $G_{\text{review}}$ is the \textbf{mean correction gain per escalated report}. Verification therefore improves upon standalone drafting if and only if $G_{\text{review}} > 0$ on escalated cases.
+
+\subsection{Lightweight Distributional Drafter and Reliability Dual-Teacher Distillation (Draft)}
+We upgrade \texttt{\small gihuncho/\allowbreak{}crepe-biomedbert} (110M) into a single-forward multi-task \textbf{distributional drafter} exposing three parallel heads from shared encoder vector $\mathbf{h}_i \in \mathbb{R}^{768}$:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{6$\times$6 Discrete Count Distribution Head}: outputs per-category count probabilities $p_{i,c}^S(k)$ over $k \in \{0,\dots,5\}$ and cumulative distributions $F_{i,c}^S(k) = \sum_{j=0}^k p_{i,c}^S(j)$;
+\item \textbf{6-D Presence Head}: predicts binary error presence $p_{i,c}^{\text{exist}}$ regularized for consistency with $1 - p_{i,c}^S(0)$;
+\item \textbf{6-D Residual Risk Head}: regresses $|\mathbb{E}[Y_{i,c}^S] - y_{i,c}|$ via \texttt{\small SmoothL1} loss to provide native uncertainty features.
+\end{enumerate}
+\textbf{Decoupled Triple Decisions}: Under asymmetric omission cost $C_w(\hat{y}, y) = (\hat{y}-y)_+ + w(y-\hat{y})_+$ ($w \ge 1$), the Bayes-optimal count is the conditional quantile $\hat{y}_w^\star = F^{-1}\!\big(\frac{w}{1+w}\big)$ (\texttt{\small 50\%} median for $w=1$; \texttt{\small 83.3\%} quantile for $w=5$). One \texttt{\small 4.5 ms} forward pass yields:
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+\item \textbf{Median Count (Primary MAE Estimator)}: $\min\{k \in \{0,\dots,5\} : F_{i,c}^S(k) \ge 0.5\}$; throughout this paper, \textbf{median-count MAE} denotes taking the median of each category's predicted distribution and then averaging absolute errors across all reports and categories;
+\item \textbf{Expected Count (Ranking \& Secondary MAE)}: $\mu_{i,c}^S = \sum_{k=0}^{5} k\,p_{i,c}^S(k)$, summed across six categories for report-level total-error ranking (\texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b});
+\item \textbf{83.3rd Percentile Omission Count}: $\min\{k \in \{0,\dots,5\} : F_{i,\text{OM}}^S(k) \ge 5/6\}$, targeting fivefold underestimation cost \texttt{\small Cost(5)}.
+\end{itemize}
+\textbf{Reliability-Weighted Dual-Teacher Distillation}: Across the \texttt{\small 21,500} mixed-source training pairs (\texttt{\small 20,000} MIMIC-derived + \texttt{\small 1,500} IU-Xray), we cache \textbf{raw \texttt{\small 6}$\times$\texttt{\small 6} digit logits} from \texttt{\small Gemma4:E4B} and \texttt{\small MedGemma2:E4B} (without student shrinkage) on \textbf{\texttt{\small 4,000} MIMIC pairs plus all \texttt{\small 1,500} IU-Xray pairs (\texttt{\small 5,500} teacher-cached pairs total)}. Letting $\mu_{i,c,t}^T = \sum_{k=0}^{5} k\,p_{i,c,t}^T(k)$ denote teacher $t$'s expected count on slot $(i, c)$, its reliability weight is:
+
+\begin{equation*}
+\omega_{i,c,t} = \mathbf{1}\!\big[|\mu_{i,c,t}^T - y_{i,c}| \le 1.25\big] \cdot \exp(-2.0\,\hat{R}_{c,t}) \cdot \exp\!\big(-1.5\,\mathrm{JSD}(p_{i,c,\text{G4}}^T, p_{i,c,\text{MG2}}^T)\big)
+\end{equation*}
+where $\hat{R}_{c,t}$ is teacher $t$'s prior category MAE computed strictly on the \texttt{\small 5,500} teacher-cached \textbf{training} pairs (\texttt{\small 4,000} MIMIC + \texttt{\small 1,500} IU-Xray, zero dev/test exposure) against proxy labels, and $\mathrm{JSD}$ is inter-teacher divergence; teachers contradicting controlled ground truth beyond \texttt{\small 1.25} receive zero weight, and whenever $\omega_{i,c,\text{G4}} + \omega_{i,c,\text{MG2}} > 1$ on a slot, weights are normalized by their sum so total dual-teacher weight never exceeds \texttt{\small 1}. To eliminate confounding between teacher count and error-filtering policy, \S5.2 includes both an \textbf{unfiltered single-teacher control} ($\omega_{i,c,\text{G4}}=1.0, \omega_{i,c,\text{MG2}}=0$ across all 5,500 pairs) and an \textbf{equal-weight dual-teacher control} ($\omega_{i,c,\text{G4}}=\omega_{i,c,\text{MG2}}=0.5$). The composite loss combines discrete cross-entropy, ordinal CDF loss, presence BCE, consistency regularization, risk regression, reliability-weighted KL distillation ($T_d=1.8,\ \gamma_{\text{KD}}=0.30$), and source-domain retention regularization ($\zeta=0.12$):
+
+\begin{equation*}
+\mathcal{L} = \mathcal{L}_{\text{count}} + 0.3\mathcal{L}_{\text{ord}} + 0.5\mathcal{L}_{\text{exist}} + 0.1\mathcal{L}_{\text{consist}} + 0.2\mathcal{L}_{\text{risk}} + \gamma_{\text{KD}}\mathcal{L}_{\text{KD}}^{\text{rel}} + \zeta\mathcal{L}_{\text{retain}}
+\end{equation*}
+\subsection{Independently Calibrated Finite-Sample Conformal Risk Control (Gate)}
+Because raw loss differences $\ell_D - \ell_V$ are not monotone, we define bounded monotone \textbf{positive excess loss}:
+
+\begin{equation*}
+L_i(\tau) = \mathbf{1}[s(x_i) \le \tau]\cdot \min\!\big(B_L,\ (\ell(D_i, Y_i) - \ell(V_i, Y_i))_+\big)
+\end{equation*}
+The scalar risk score $s(x_i)$ uses solely 36 drafter-only features (per-category means, risk-head outputs, entropies, presence probabilities, summary statistics, and log lengths---\textbf{zero \texttt{\small RadGraph} dependency}), fitted via Ridge regression to predict $(\ell_D - \ell_V)_+$ on the development and risk-fitting splits (\texttt{\small 1,200 + 600} cases). Distributional drafter and discrete verifier predictions have bounded support $[0, 5]$ (scalar original \texttt{\small CREPE} uses non-negative truncation $\ge 0$), and positive excess loss is explicitly truncated via $\min(B_L, \cdot)$ with $B_L = 5.0$ so $L_i(\tau) \in [0, B_L]$ holds unconditionally. On the strictly patient-disjoint calibration split (\texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}, $n=600$), our tie-safe implementation (\texttt{\small crc\_\allowbreak{}tie\_\allowbreak{}safe\_\allowbreak{}threshold}) evaluates feasibility atomically at each unique sorted score in $\mathcal{T}_{\text{cal}} = \{-\infty\} \cup \mathrm{unique}(\{s(x_i)\}_{i=1}^n)$ (accepting all ties $\le u$ together, falling back to $\tau^\star = -\infty$ if infeasible) to lock:
+
+\begin{equation*}
+\tau^\star = \max\left\{\tau \in \mathcal{T}_{\text{cal}}:\ \frac{1}{n+1}\left(\sum_{i=1}^n L_i(\tau) + B_L\right) \le \epsilon\right\}
+\end{equation*}
+At $n=600, B_L=5.0, \epsilon=0.015$, finite-sample correction $B_L/(n+1) \approx 0.00832$ (\texttt{\small 55.5\%} of budget) constrains empirical calibration positive excess risk to $\hat{R}_+ \le (601\times 0.015 - 5.0)/600 \approx 0.00669$.
+
+\textbf{Complete Finite-Grid Exchangeability Proof}: Because $L_i(\tau) = \mathbf{1}[s(x_i)\le \tau]\cdot a_i$ ($a_i \in [0, B_L]$) is non-decreasing in $\tau$ (avoiding any left-continuity ambiguity from negating $\tau$), hold the drafter, fixed verifier, and risk scorer $s(\cdot)$ fixed and assume $\{(X_i, Y_i)\}_{i=1}^{n+1}$ are exchangeable. On the augmented finite grid $\mathcal{T}_{n+1} = \{-\infty\} \cup \{s(X_i)\}_{i=1}^{n+1}$, define the permutation-symmetric auxiliary threshold
+
+\begin{equation*}
+\widetilde{\tau} = \max\left\{\tau \in \mathcal{T}_{n+1}:\ \sum_{i=1}^{n+1} L_i(\tau) \le (n+1)\epsilon\right\}
+\end{equation*}
+Since $L_{n+1}(\tau^\star) \le B_L$, the definition of $\tau^\star$ implies $\sum_{i=1}^{n+1} L_i(\tau^\star) \le \sum_{i=1}^n L_i(\tau^\star) + B_L \le (n+1)\epsilon$ with $\tau^\star \in \mathcal{T}_{\text{cal}} \subseteq \mathcal{T}_{n+1}$, hence $\tau^\star \le \widetilde{\tau}$. By monotonicity of $L_{n+1}(\cdot)$ and permutation symmetry of $\widetilde{\tau}$ across the $n+1$ exchangeable points:
+
+\begin{equation*}
+\mathbb{E}\!\big[L_{n+1}(\tau^\star)\big] \le \mathbb{E}\!\big[L_{n+1}(\widetilde{\tau})\big] = \mathbb{E}\!\left[\frac{1}{n+1}\sum_{i=1}^{n+1} L_i(\widetilde{\tau})\right] \le \epsilon
+\end{equation*}
+This guarantee holds strictly in \textbf{marginal expectation} over the joint exchangeable draw of calibration and one test point---it does \textbf{not} cover per-report worst-case error, accepted-subset conditional risk ($R_+/C_\tau$), distribution-shifted OOD cohorts, or asymmetric omission \texttt{\small Cost(5)}. Escalation gating is strictly decoupled from clinical significant-omission alerting.
+
+\subsection{On-Demand Assertion-Level Knowledge Conflict Graphs (Sparse)}
+Running \texttt{\small RadGraph} unconditionally (\texttt{\small 14.6}--\texttt{\small 22.4 ms}) creates an Amdahl bottleneck at high acceptance rates. We defer graph extraction to the conditional branch: \textbf{strictly when $A_\tau(x_i)=0$ escalates a report}, \texttt{\small RadGraph} merges modifier chains onto observation heads with sentence-local scoping to form 7-attribute clinical assertions $a = (\text{concept}, \text{anatomy}, \text{laterality}, \text{polarity}, \text{severity}, \text{uncertainty}, \text{temporal})$ (\texttt{\small concept} canonicalized across core CXR synonyms; \texttt{\small uncertainty} combining \texttt{\small OBS-U} labels and hedging patterns; \texttt{\small temporal} scoped to \texttt{\small \{current, improved, worsened, unchanged\}}).
+
+\textbf{Separated Hungarian Alignment \& Edge Cost}: To align opposing-polarity or mismatched-laterality assertions for the same finding, the bipartite cost matrix uses \textbf{concept and anatomy exclusively} (omitting polarity, laterality, severity, uncertainty, and temporal attributes):
+
+\begin{equation*}
+c(r, c) = 0.80\,d_{\text{con}}(r, c) + 0.20\,d_{\text{anat}}(r, c)
+\end{equation*}
+where $d_{\text{con}} = 0$ if canonical concepts match else $1 - \text{Jaccard}$, and $d_{\text{anat}} = 0.35$ if either anatomy is \texttt{\small unspecified} else $1 - \text{Jaccard}$, padded with dummy rejection cost $\tau_{\text{match}}=0.65$ (engineering heuristic, not grid-tuned). Matched pairs are then scored across five conflict types (false/omitted/polarity-flip, laterality/location mismatch, severity mismatch, uncertainty mismatch, and temporal comparison discrepancy) and serialized as compact conflict context injected into the verifier prompt.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+\item \textbf{Clinical Example}: When reference text states \emph{"Small left pleural effusion"} and candidate text states \emph{"No pleural effusion"}, an escalated report triggers on-demand \texttt{\small RadGraph}, aligning both assertions on \texttt{\small pleural effusion} and injecting explicit edge \texttt{\small POLARITY\_\allowbreak{}FLIP(pleural effusion, left)} into the verifier prompt.
+\item \textbf{Verifier Blending \& Intra-Verification Category Selection}: For verified category $c$, the fixed-reference verifier computes $\hat{y}_{i,c}^V = \lambda\,\hat{y}_{i,c}^{\text{LLM}} + (1-\lambda)\,\hat{y}_{i,c}^{\text{A0}}$ ($\lambda=0.8$ primary; $\lambda=1.0$ verifier-only) with Poisson-derived presence probability $1 - \exp(-\hat{y}_{i,c}^V)$. Our primary mode verifies all six categories (\texttt{\small Full6}), compared in \S5.7 (Table 10c) against rule-based gating \texttt{\small E3a} ($m_{i,c}=\mathbf{1}[\hat{y}_{i,c}^{\text{A0}}>0.08 \lor G_{i,c}>0]$, falling back to $\hat{y}_{i,c}^{\text{A0}}$ when unselected) and learned 49-feature gating (\texttt{\small NativeL5}).
+\end{itemize}
+\subsection{In-Process Native Batched Template Verification (Verify)}
+Linking \texttt{\small libllama.so} directly in C++, our batched template injection engine (\texttt{\small L3}) eliminates token-by-token JSON syntax decoding:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item Static system prefixes reuse KV states via warm prefix caching;
+\item Each category's deterministic JSON key plus a \textbf{canonical post-colon single space} (preventing zero-space first-slot digit probability collapse; Appendix C) is batch-prefilled into \texttt{\small llama\_\allowbreak{}batch} in one forward pass to read untruncated \texttt{\small '0'..'5'} digit logits;
+\item Discrete count tokens are appended sequentially to preserve cross-category autoregressive conditioning (Appendix C confirms parallel history removal degrades MAE), deriving count medians, ranking expectations, and 83.3rd percentile omission counts in \texttt{\small \textasciitilde{}29 }$\mu$\texttt{\small s} CPU post-processing.
+\end{enumerate}
+\subsection{Reference-Free Frontal CXR Multimodal Extension}
+When reference reports are unavailable ($E_i = I_i$, single current frontal radiograph + candidate report $C_i$):
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Four Observable Categories + Explicit \texttt{\small Not Assessable} State}: Because a single frontal radiograph cannot independently verify prior comparisons (\texttt{\small FC /\allowbreak{} OC}), the visual predictor covers strictly \texttt{\small \{FP, OM, LOC, SEV\}} plus overall error presence, paired with an explicit \texttt{\small Prior Comparison Not Assessable} binary head.
+\item \textbf{Lightweight Vision--Text Fusion Drafter}: Frozen \texttt{\small BiomedCLIP} (ViT-B/16, 224$\times$224; compared against generic \texttt{\small ConvNeXt-Tiny-384}) embeddings $\mathbf{h}_V$ and fine-tuned \texttt{\small BiomedBERT} text embeddings $\mathbf{h}_T$ project into a shared 384-D LayerNorm space with symmetric fusion $[\mathbf{h}_V', \mathbf{h}_T', \mathbf{h}_V' \odot \mathbf{h}_T', |\mathbf{h}_V' - \mathbf{h}_T'|]$ and a residual MLP. Single-study component latency sums to \textbf{\texttt{\small 10.56 ms}} (\texttt{\small 6.40 ms} vision + \texttt{\small 3.86 ms} text + \texttt{\small 0.30 ms} fusion; cost ratio \texttt{\small 0.0246} vs. \texttt{\small 429.5 ms} zero-shot \texttt{\small MedGemma2} VLM). \textbf{Importantly, the multimodal branch independently evaluates visual gains and VLM boundaries and does not share the text \texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600} CRC pipeline.}
+\end{enumerate}
+\section{Datasets, Protocol, and Control-Variable Design}
+\subsection{Data Provenance, Patient-Disjoint Splitting, and Evidence Tiers}
+Official PhysioNet restricted access to \texttt{\small ReXVal} and official \texttt{\small MIMIC-CXR} remained pending during this study. Large-scale proxy experiments were constructed from a third-party public Kaggle derivative of MIMIC-CXR (15,000 patients, 52,434 reports, 86,565 paired radiographs). Excluding 312 patients from historical \texttt{\small MIMIC-300} (300 patients) and the longitudinal graph cohort (12 patients), filtering for complete \texttt{\small FINDINGS} and \texttt{\small IMPRESSION} sections (28--165 words, $\le 3$ \texttt{\small \_\allowbreak{}\_\allowbreak{}\_\allowbreak{}} tokens) yielded \textbf{11,307 clean patients}, split strictly patient-disjoint (\texttt{\small seed=2026}) into \texttt{\small train=7,707}, \texttt{\small dev=1,200}, \texttt{\small cal\_\allowbreak{}prob=600}, \texttt{\small cal\_\allowbreak{}risk=600}, and \texttt{\small locked\_\allowbreak{}test=1,200}.
+
+\textbf{Exact Cross-Task Patient Pool Mapping}: Reference-based text and reference-free CXR splits draw from the same 11,307 clean patients with programmatically asserted zero overlap between any two distinct splits or with the 312 excluded historical patients. Specifically, the CXR calibration split (\texttt{\small b\_\allowbreak{}cal\_\allowbreak{}1000}) samples 1,000 frontal-CXR patients from the union \texttt{\small cal\_\allowbreak{}prob\_\allowbreak{}600 }$\cup$\texttt{\small  cal\_\allowbreak{}risk\_\allowbreak{}600} (\texttt{\small 497} from \texttt{\small cal\_\allowbreak{}prob\_\allowbreak{}600} + \texttt{\small 503} from \texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}), maintaining zero overlap with train, dev, and locked test. Tables 2a and 2b summarize all splits and exact cross-task patient mapping.
+
+\begin{table}[t]
+\centering
+\caption{Dataset Splits, Patient Isolation, and Evidence Tiers}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcclcl}
+\toprule
+Task & Split Name & Unique Patients / Groups & Pairs / Studies & Supervision / Labeling & Training / Selection? & Primary Role \& Validity Scope \\
+\midrule
+Text & Text Train \emph{(nested 2k/8k/20k)} & 7,707 pts & 20,000 pairs & Proxy Rule Set A (+4,000 dual-teacher logits) & Yes (Train) & Drafter scaling \& distillation \\
+Text & IU-Xray Mixed Train & 1,500 report grps & 1,500 pairs & Proxy + 1,500 dual-teacher logits & Yes (Train) & Cross-source hybrid (\texttt{\small 21.5k}; grouped by report) \\
+Text & Text Dev (\texttt{\small dev\_\allowbreak{}1200}) & 1,200 pts & 1,200 pairs & 50\% Rule Set A + 50\% Held-Out Set B & Yes (Select/Fit) & Early stopping, anti-shortcut \& risk fitting \\
+Text & Risk Fitting (\texttt{\small cal\_\allowbreak{}prob\_\allowbreak{}600}) & 600 pts & 600 pairs & 50\% Rule Set A + 50\% Held-Out Set B & Yes (Fit) & Risk-score Ridge regression fitting \\
+Text & Risk Calibration (\texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}) & 600 pts & 600 pairs & 50\% Rule Set A + 50\% Held-Out Set B & Threshold $\tau^\star$ only & Independent finite-sample CRC calibration \\
+Text & \textbf{Locked In-Dist. Test (\texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200})} & 1,200 pts & 1,200 pairs & 50\% Rule Set A + 50\% Held-Out Set B & \textbf{No (Frozen)} & Full ID quality, risk \& full-queue \texttt{\small 1,200} live timing \\
+Text & Historical Proxy (\texttt{\small MIMIC-300}) & 300 \emph{(isolated)} & 300 pairs & Independent multi-error rule proxy (74w) & No (Frozen) & Cross-config proxy \& full-queue \texttt{\small 300} live timing \\
+Text & \textbf{Radiologist Consensus (\texttt{\small RadEvalX 100})} & 100 studies \emph{(IU-Xray)} & 100 pairs & \textbf{2-radiologist consensus} \cite{ref19} (2.58 err, 1.71 OM) & Zero train \emph{(screened)} & \textbf{OOD radiologist exploratory test} \\
+CXR & Image Train \emph{(nested 2k/5k/15k)} & 7,281 pts & 15,000 studies & 4-cat proxy (clean/random/hard/counterfactual) & Yes (Train) & Reference-free fusion drafter training \\
+CXR & Image Dev / Cal / \textbf{Frozen Test} & 1,000 pts each & 1,000 each & 40\% clean, 40\% minimal CF, 12\% hard, 8\% rand & Test frozen & Visual gain \& shuffle (+120-case dev slice for VLM) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Exact Cross-Task Patient Pool Mapping Audit (Zero Cross-Split Leakage)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+CXR Split & Corresponding Text Patient Pool & Sampled Unique Patients & Overlap with Disjoint Splits (incl. 312 Excluded) \\
+\midrule
+\texttt{\small b\_\allowbreak{}train\_\allowbreak{}15k} (15,000 studies) & \texttt{\small train} pool (7,707 pts) & \texttt{\small 7,281} & \texttt{\small 0} (programmatically asserted) \\
+\texttt{\small b\_\allowbreak{}dev\_\allowbreak{}1000} (1,000 studies) & \texttt{\small dev} pool (1,200 pts) & \texttt{\small 1,000} & \texttt{\small 0} (programmatically asserted) \\
+\texttt{\small b\_\allowbreak{}cal\_\allowbreak{}1000} (1,000 studies) & \texttt{\small cal\_\allowbreak{}prob\_\allowbreak{}600} (497) $\cup$ \texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600} (503) & \texttt{\small 1,000} & \texttt{\small 0} (programmatically asserted) \\
+\texttt{\small b\_\allowbreak{}locked\_\allowbreak{}test\_\allowbreak{}1000} (1,000 studies) & \texttt{\small locked\_\allowbreak{}test} pool (1,200 pts) & \texttt{\small 1,000} & \texttt{\small 0} (programmatically asserted) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: In the frozen CXR test set, \texttt{\small 75.7\%} of exams originally included lateral views absent from single-view frontal inputs. Because the third-party Kaggle derivative's license provenance and alignment with official PhysioNet releases remain unaudited, all MIMIC-derived findings are strictly exploratory proxy evidence.}\end{minipage}
+\end{table}
+\textbf{Forensic End-to-End Leakage Audit \& Dedup/Denoise Sensitivity}: Programmatic cross-split verification confirms strictly \textbf{\texttt{\small 0}} overlap in \texttt{\small subject\_\allowbreak{}id}, \texttt{\small study\_\allowbreak{}id}, and frontal \texttt{\small dicom\_\allowbreak{}id} across distinct split roles. Due to hospital reuse of standard normal dictation macros across distinct patients, normalized exact \texttt{\small (ref, cand)} text pairs overlap on \textbf{\texttt{\small 2.00\%} (\texttt{\small 24/\allowbreak{}1,200}, of which 8 carry non-zero synthetic error counts)} between \texttt{\small train\_\allowbreak{}20k} and \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small 0} candidate overlap with \texttt{\small MIMIC-300}), and exact candidate texts overlap on \texttt{\small 4.40\%} (\texttt{\small 44/\allowbreak{}1,000}) between \texttt{\small b\_\allowbreak{}train\_\allowbreak{}15k} and \texttt{\small b\_\allowbreak{}locked\_\allowbreak{}test\_\allowbreak{}1000} (\texttt{\small 0} DICOM overlap). Multi-error synthesis also exhibits \texttt{\small 0.79\%}--\texttt{\small 1.08\%} (\texttt{\small 13/\allowbreak{}1,200} cases, 30 total error counts) cancel-out label noise. Section 5.4 directly tests sensitivity across all four exclusion subsets (removing both duplicates and cancel-out noise increases net cascade gain from \texttt{\small +0.00351} to \texttt{\small +0.00361, p\_\allowbreak{}boot = 0.0102}). Note also that within-split sentence-pool sharing makes proxy pairs patient-disjoint rather than strictly i.i.d., which is an inherent boundary when transferring synthetic-proxy CRC guarantees to clinical settings.
+
+\subsection{Anti-Shortcut Proxy Protocol and Negative Controls}
+We enforce five anti-shortcut controls: (1) within-split real clinical sentence pools generating fixed text regimes (\textbf{\texttt{\small 25\%} clean paraphrase, \texttt{\small 35\%} single error, \texttt{\small 25\%} multi-error \texttt{\small 2}--\texttt{\small 4}, \texttt{\small 15\%} hard counterfactual}); (2) length-matched omission substitution replacing pathology sentences with normal sentences in \textasciitilde{}50\% of omissions; (3) two disjoint lexical rule sets (Rule Set A for training; 50\% Rule Set B in dev/cal/test separating paraphrase, laterality/anatomy, and severity lexicons while sharing the sentence-edit structure---unseen strictly during \textbf{drafter gradient training}, present in dev/cal splits); (4) candidate-only and reference-shuffled text controls; and (5) three CXR mismatch difficulty tiers plus cross-patient image-shuffle controls.
+
+\subsection{Unified Metrics, Staged Data-Source Traceability, and Statistical Protocol}
+We establish \textbf{one canonical unified \texttt{\small bs=1} executable \texttt{\small G3} end-to-end protocol} (\texttt{\small v2\_\allowbreak{}stage6p2\_\allowbreak{}p1\_\allowbreak{}closure.json} with \texttt{\small 2,200} auditable per-sample records in \texttt{\small stage6p2\_\allowbreak{}per\_\allowbreak{}sample\_\allowbreak{}full.jsonl} [explicitly saving \texttt{\small cnt\_\allowbreak{}med}, \texttt{\small cnt\_\allowbreak{}mean}, \texttt{\small prob\_\allowbreak{}exist}, \texttt{\small cnt\_\allowbreak{}q833}, entropy/risk sums, 10-decimal \texttt{\small rscore}, acceptance flags, per-policy losses, \texttt{\small locked\_\allowbreak{}test} per-sample \texttt{\small G0} losses, duplicate/noise/rule-bank/gen-regime/error-count masks, \texttt{\small RadEvalX} \texttt{\small gt\_\allowbreak{}sig\_\allowbreak{}om}, per-sample symbolic \texttt{\small kg\_\allowbreak{}signals}, and live latencies] and \texttt{\small 600} RadEvalX KG-arm records with \texttt{\small cnt\_\allowbreak{}mean} in \texttt{\small stage6p2\_\allowbreak{}kg\_\allowbreak{}arms\_\allowbreak{}radevalx\_\allowbreak{}per\_\allowbreak{}sample.jsonl}; always-verify, standalone, \texttt{\small MIMIC-300}/\texttt{\small RadEvalX} timing, and concurrency trace to \texttt{\small v2\_\allowbreak{}stage6\_\allowbreak{}part1.json}): fixing \texttt{\small KD\_\allowbreak{}Dual\_\allowbreak{}Rel\_\allowbreak{}21.5k}, on-demand \texttt{\small RadGraph} 7-attribute Hungarian conflict graphs (\texttt{\small G3}, no prior draft-count leak), native \texttt{\small libllama.so} \texttt{\small MedGemma2:E4B Full6}, and online \texttt{\small A0\_\allowbreak{}OrigCREPE} anchor blending ($\lambda=0.8$) under unified \texttt{\small bs=1} calibration and exact 45-escalation live execution across \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200 (1,200)}, \texttt{\small MIMIC-300 (300)}, and \texttt{\small RadEvalX (100)}. The unfiltered single-teacher control traces to \texttt{\small v2\_\allowbreak{}stage6\_\allowbreak{}part2.json}; secondary multi-config baselines (\texttt{\small A0} / \texttt{\small Sup\_\allowbreak{}20k} cascades, \texttt{\small G1/\allowbreak{}G2}, scaling, CXR fusion, historical backend stages) trace to Stages 0--5 (full file-verified map in Appendix Table A5). All paired differences are computed on unrounded values:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Fixed Estimator Roles}: Distributional drafters use \textbf{median-count MAE} as primary (original \texttt{\small CREPE} is scalar regression), reported alongside \textbf{expected-count MAE}; category presence reports step-function \texttt{\small Macro-AP}, \texttt{\small Micro-AP}, \texttt{\small Micro-F1@0.5}, and 6-category binary-presence \texttt{\small Brier} score ($\frac{1}{6N}\sum_{i=1}^N\sum_{c=1}^6 (p_{i,c}^{\text{exist}} - \mathbf{1}[y_{i,c}>0])^2$); report ranking uses \texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b}; high-risk omission computes \texttt{\small OM MAE}, \texttt{\small OM Bias}, and \texttt{\small Cost(5)} from the identical prediction so $\text{Cost}(5) = 3\,\text{MAE} - 2\,\text{Bias}$ holds identically.
+\item \textbf{Fixed Verifier Reference}: Primary cascades pair against student-independent \texttt{\small MedGemma2:E4B Full6} blended online with fixed original \texttt{\small CREPE} ($\lambda=0.8$), alongside a pure-LLM ($\lambda=1.0$) control.
+\item \textbf{Primary Confirmatory Family, Multiple-Testing Control \& Random-Gate Distinction}: Text paired bootstrap uses $B=10,000$ resamples (\texttt{\small seed=42}, floor \texttt{\small 0.0001}); CXR uses $B=5,000$. We pre-specify a 4-test Primary Confirmatory Family on \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small H1} cascade vs. draft, \texttt{\small H2/\allowbreak{}H3} cascade vs. naive entropy/risk-head gates, \texttt{\small H4} cascade vs. always-verify) and report \textbf{Holm-Bonferroni adjusted p-values}; same-budget 1,000-draw random escalation reports empirical win rate and $p_{\text{mc}} = (k+1)/1001$ separately from paired bootstrap.
+\item \textbf{Full-Queue Zero-Subsampling Timing \& Background Peak VRAM}: Stage 6 runs \textbf{100\% of every item} in \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200 (1,200)}, \texttt{\small MIMIC-300 (300)}, and \texttt{\small RadEvalX (100)} across all three policies (standalone draft, unified \texttt{\small G3} cascade, and always-verify \texttt{\small G3} including online \texttt{\small RadGraph + A0 + libllama + decode}), polling \texttt{\small nvidia-smi} via a background thread (\texttt{\small 50 ms} target interval; \texttt{\small \textasciitilde{}63}--\texttt{\small 64 ms} effective cadence across the shared 120-sample standalone window).
+\end{enumerate}
+\subsection{Control Variables and Full-Paper Ablation Overview}
+We distinguish three evidence types: \textbf{Single-Factor Control} (varying one target component while holding all else fixed), \textbf{Combined-System Comparison} (comparing multi-component pipelines), and \textbf{Boundary Evaluation} (varying test distribution, modality, or verifier regime). Table 3 summarizes all 15 controlled comparisons across the paper.
+
+\begin{table}[t]
+\centering
+\caption{Full-Paper Ablation and Boundary Evaluation Control-Variable Matrix}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{clcllll}
+\toprule
+Sec. & Research Question & Type & Held Constant & Primary Manipulated Factor & Control vs. Treatment & Key Metrics \\
+\midrule
+\S5.1 & Is selective verification worthwhile overall? & Combined & Full 1,200-case queue (matched quality \& live) & Execution policy & Standalone Draft / Always-Verify / Cascade & MAE, AP, F1, Latency, Q, VRAM \\
+\S5.2 & Does more proxy training data help? & Single* & 110M encoder, MIMIC rules, heads & Nested training size & 2k $\to$ 8k $\to$ 20k pairs & Dev MAE, AP \\
+\S5.2 & Does the drafter truly compare both reports? & Single & 8k scale; or frozen trained 20k weights & Reference presence / pairing & Cand-Only vs. Pair; Normal vs. Shuffled & $\Delta$Macro-AP \\
+\S5.2 & Does adding IU-Xray mixed data help? & Combined & Student architecture, eval protocol & Training data source \& size & 20k MIMIC $\to$ 21.5k Mixed & RadEvalX Mean/Med MAE \\
+\S5.2 & What do filtering, 2nd teacher \& weighting add? & Single-Factor & 21.5k pool, 5,500 cached logits, seed=42 & Filter / Teachers / Weights & No KD $\to$ 1T-Unfilt $\to$ 1T-Filt $\to$ Dual-Eq $\to$ Dual-Rel & RadEvalX / Locked / IU MAE, Brier \\
+\S5.3 & How does verifier anchor blending affect metrics? & Single & Same verifier, samples, 6 categories & Fusion weight $\lambda$ & Fixed Orig-CREPE ($\lambda=0.8$) vs. Pure ($\lambda=1.0$) & MAE, Macro-AP \\
+\S5.4 & Does CRC gating beat draft \& competing gates? & Single & Same drafter, fixed verifier, same \texttt{\small n\_\allowbreak{}esc} & Gating rule & Draft / Random / Entropy / RiskHead vs. CRC & $\Delta_{\text{review}}$, $p_{\text{boot}}$, $R_+$ \\
+\S5.4 & Does a proxy CRC threshold transfer to OOD? & Boundary & Same model \& frozen threshold $\tau^\star$ & Evaluation distribution & In-Dist. 1,200 vs. RadEvalX 100 & Excess Loss $R_+$, U95 \\
+\S5.5 & Does the 83.3\% quantile reduce omission cost? & Single & Identical predicted distribution, RadEvalX & Decision quantile & 50\% Median vs. 83.3\% Quantile & \texttt{\small Cost(5)}, Alert Rate \\
+\S5.6 & How much net speedup does batch injection add? & Single & Same model, skeleton, category order & Template injection granularity & Token-by-Token (\texttt{\small C4}) vs. Batched (\texttt{\small C5}) & Latency, Replay Agreement \\
+\S5.6 & Does client concurrency scale throughput? & Single & Single GPU, 2 workers, fixed workload & Concurrent clients \texttt{\small np} & \texttt{\small np = 1 }$\to$\texttt{\small  2 }$\to$\texttt{\small  4 }$\to$\texttt{\small  8} & Throughput, P95/P99 \\
+\S5.7 & What do KG components \& 2$\times$2 prior contribute? & Single + 2$\times$2 & Same \texttt{\small MedGemma2} Full6 engine \& anchor & Context / Matcher / Prior & \texttt{\small G0}--\texttt{\small G3}, Greedy vs. Hung., EntityOnly, 2$\times$2, 0-LLM & MAE, \texttt{\small p\_\allowbreak{}boot}, 0-LLM AUROC/$\rho$ \\
+\S5.7 & Is intra-verify category selection worthwhile? & Single & Same engine, model, post-processing & Verified category set & All-6 (\texttt{\small Full6}) vs. Rule Gate (\texttt{\small E3a}) & $\Delta$MAE, Latency \\
+\S6.1 & Does frontal CXR vision improve detection? & Combined & 15k proxy task, frozen 1,000-patient test & Input modality \& encoder & Text / Image / Generic / Medical Fusion & Overall AP, F1, Cat AP \\
+\S6.2 & Does the fusion model rely on matched images? & Single & Same trained fusion weights \& text & Test image--text pairing & Matched vs. Randomly Shuffled CXR & $\Delta_{\text{shuffle}}$ \\
+\S6.3 & Are zero-shot 4B VLMs effective verifiers? & Boundary & Same stratified 120-case dev slice & Verifier \& ensemble rate & Tuned Drafter vs. 0-Shot VLM vs. Ensemble & AP, F1, Measured/Est. ms \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: \textbackslash\{\}*Under fixed epochs, increasing data size from 2k to 20k jointly increases optimization steps.}\end{minipage}
+\end{table}
+\section{Text Verification Experiments}
+\subsection{Headline Quality and Single-GPU Efficiency Overview}
+Using \textbf{one canonical executable \texttt{\small G3} end-to-end pipeline} (online \texttt{\small RadGraph} 7-attribute Hungarian graph + \texttt{\small A0\_\allowbreak{}OrigCREPE} anchor + native \texttt{\small MedGemma2:E4B Full6}, no prior draft-count leak), we compare \textbf{standalone drafting}, \textbf{unified \texttt{\small G3} always-verify}, and \textbf{unified \texttt{\small G3} risk-controlled cascading} on count error (\texttt{\small MAE} $\downarrow$), category detection (\texttt{\small Macro-AP} $\uparrow$, \texttt{\small Micro-F1@0.5} $\uparrow$), and exact full-queue single-V100 runtime. Figure 2 and Tables 4a--4b report unified quality (with Stage 4 \texttt{\small G0} 20k supervised cascade reference) and 100\%-queue live runtime across all three datasets.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig02_headline_overview_en.png}
+\caption{Headline Quality and Full-Queue Single-GPU Efficiency Overview for Text Verification (a--c) Count MAE, 6-category Macro-AP, and Micro-F1@0.5 on 1,200 held-out patients; unified \texttt{\small G3} always-verify, standalone dual-teacher draft, and unified \texttt{\small G3} dual-teacher cascade all come from the identical \texttt{\small bs=1} executable path (20k supervised cascade from Stage 4 \texttt{\small G0}). (d--e) Live single-V100 latency and throughput measured on \textbf{100\% of all 1,200 locked-test pairs} for always-verify \texttt{\small G3}, unified \texttt{\small G3} cascade, and isolated standalone drafting (\texttt{\small 1,313 MiB }$\approx$\texttt{\small  1.28 GiB} background-polled peak VRAM). Asterisk marks the primary unified \texttt{\small G3} cascade.}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Primary Quality Results on In-Distribution Locked Test (1,200 Patients) and OOD \texttt{\small RadEvalX} (100 Studies) --- Unified \texttt{\small bs=1} Executable \texttt{\small G3} Protocol \& Controls}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Split \& Execution Strategy & Accept Rate & Primary \texttt{\small MAE} $\downarrow$ & \texttt{\small Macro-AP} $\uparrow$ & \texttt{\small Micro-AP} $\uparrow$ & \texttt{\small Micro-F1@0.5} $\uparrow$ & \texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b} $\uparrow$ \\
+\midrule
+\textbf{In-Distribution Locked Test (1,200 pts)} &  &  &  &  &  &  \\
+$\vdash$  Original Frozen \texttt{\small CREPE} & 100.0\% & 0.2581 & 0.5833 & 0.5794 & 0.5441 & 0.4680 \\
+$\vdash$  Unified \texttt{\small G3} Always-Verify Full6 (NoPrior, Online A0) & 0.0\% & 0.2015 & 0.6661 & 0.6064 & 0.4928 & 0.5555 \\
+$\vdash$  Standalone 20k Supervised Drafter (Stage 4 Median) & 100.0\% & 0.0611 & \textbf{0.9268} & 0.9313 & 0.8806 & 0.6509 \\
+$\vdash$  Standalone Dual-Teacher Drafter (\texttt{\small bs=1} Median) & 100.0\% & 0.0635 & 0.9226 & 0.9310 & 0.8805 & 0.6555 \\
+$\vdash$  \textbf{20k Supervised Risk Cascade} (Stage 4 \texttt{\small G0} Control) & 95.50\% & \textbf{0.0574} & 0.9238 & \textbf{0.9367} & 0.8890 & 0.6709 \\
+$\llcorner$  \textbf{Unified \texttt{\small G3} Dual-Teacher Cascade (Primary, Same \texttt{\small bs=1} Path)} & \textbf{96.25\%} & \texttt{\small 0.0600} & 0.9203 & 0.9333 & \textbf{0.8909} & \textbf{0.6825} \\
+\textbf{OOD Radiologist Consensus (\texttt{\small RadEvalX 100})} &  &  &  &  &  &  \\
+$\vdash$  Original Frozen \texttt{\small CREPE} & 100.0\% & 0.3286 & 0.6618 & 0.8544 & 0.7791 & 0.6038 \\
+$\vdash$  Unified \texttt{\small G3} Always-Verify Full6 (NoPrior, Online A0) & 0.0\% & 0.2725 & 0.7830 & 0.8251 & 0.6473 & 0.6492 \\
+$\vdash$  \texttt{\small G3 + A0Prior} Always-Verify (2$\times$2 Best Control, \S5.7) & 0.0\% & \textbf{0.2396} & 0.8290 & 0.8628 & 0.7050 & \textbf{0.6954} \\
+$\vdash$  Standalone 20k Supervised Drafter (Stage 4 Median) & 100.0\% & 0.2500 & 0.6617 & 0.8209 & 0.8127 & 0.6276 \\
+$\vdash$  Standalone Dual-Teacher Drafter (\texttt{\small bs=1} Median) & 100.0\% & 0.2550 & 0.8198 & 0.8967 & 0.7961 & 0.6258 \\
+$\vdash$  20k Supervised Risk Cascade (Stage 4 Frozen Threshold) & 99.00\% & 0.2487 & 0.6620 & 0.8234 & \textbf{0.8153} & 0.6280 \\
+$\llcorner$  Unified \texttt{\small G3} Dual-Teacher Cascade (Frozen Threshold) & 78.00\% & 0.2587 & \textbf{0.8704} & \textbf{0.9128} & 0.7986 & 0.6012 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Unified \texttt{\small G3} always-verify, standalone dual-KD draft, and unified \texttt{\small G3} cascade come directly from the exact same \texttt{\small bs=1} calibration and evaluation path in \texttt{\small v2\_\allowbreak{}stage6p2\_\allowbreak{}p1\_\allowbreak{}closure.json} with \texttt{\small 2,200} per-sample records [including \texttt{\small cnt\_\allowbreak{}mean}, \texttt{\small prob\_\allowbreak{}exist}, \texttt{\small cnt\_\allowbreak{}q833}, \texttt{\small G0}, and \texttt{\small kg\_\allowbreak{}signals}]. On \texttt{\small RadEvalX}, the cascade's 6-class \texttt{\small Macro-AP} lift over drafting [\texttt{\small 0.8198 }$\to$\texttt{\small  0.8704}] is driven by sparse \texttt{\small LOC} [\texttt{\small n=2, 0.500 }$\to$\texttt{\small  0.833}]; excluding \texttt{\small LOC/\allowbreak{}SEV}, the 4 non-rare classes move \texttt{\small 0.8547 }$\to$\texttt{\small  0.8472}. Original \texttt{\small CREPE} and 20k controls are from Stage 4.}\end{minipage}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Unified Executable \texttt{\small G3} 100\% Full-Queue Single-V100 Live Runtime Benchmark (\texttt{\small bs=1}, Stages 6 \& 6.2)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Full Live Queue \emph{(All 3 Policies 100\% Measured)} & Execution Policy \emph{(Unified \texttt{\small bs=1} \texttt{\small G3} E2E Protocol)} & Accept Rate \emph{(Esc.)} & Mean Latency (\texttt{\small P50 /\allowbreak{} P95 /\allowbreak{} P99}) & Throughput (\texttt{\small Q\_\allowbreak{}LLM}) & Full-Queue Speedup & Polled Peak VRAM \\
+\midrule
+\textbf{Locked Test (\texttt{\small n=1,200})} & Standalone Dual-KD Draft \emph{(Isolated, no RG/A0/LLM)} & \texttt{\small 100.0\%} (\texttt{\small 0}) & \textbf{\texttt{\small 4.66 ms}} (\texttt{\small 4.49 /\allowbreak{} 5.59 /\allowbreak{} 6.03}) & \textbf{\texttt{\small 214.19 pairs/\allowbreak{}s}} (\texttt{\small 0}) & \texttt{\small 39.74}$\times$ & \textbf{\texttt{\small 1,313 MiB}} \emph{(1.28 GiB)} \\
+ & \textbf{Unified \texttt{\small G3} Risk Cascade} \emph{(Stage 6.2 Exact 45-Esc Live)} & \textbf{\texttt{\small 96.25\%}} (\texttt{\small 45}) & \textbf{\texttt{\small 10.77 ms}} (\texttt{\small 4.73 /\allowbreak{} 6.19 /\allowbreak{} 164.20}) & \textbf{\texttt{\small 92.77 pairs/\allowbreak{}s}} (\texttt{\small 3.48}) & \textbf{\texttt{\small 17.21}$\times$}\textbackslash\{\}* & \texttt{\small 7,217 MiB} \emph{(205 smpl)} \\
+ & Unified \texttt{\small G3} Always-Verify \emph{(\texttt{\small n=1,200} ALL items)} & \texttt{\small 0.0\%} (\texttt{\small 1,200}) & \texttt{\small 185.42 ms} (\texttt{\small 181.1 /\allowbreak{} 223.5 /\allowbreak{} 272.0}) & \texttt{\small 5.39 pairs/\allowbreak{}s} (\texttt{\small 5.39}) & \texttt{\small 1.00}$\times$ & \texttt{\small 7,603 MiB} \emph{(3,469 smpl)} \\
+\textbf{Historical \texttt{\small MIMIC-300} (\texttt{\small n=300})} & Standalone Dual-KD Draft \emph{(Isolated)} & \texttt{\small 100.0\%} (\texttt{\small 0}) & \textbf{\texttt{\small 4.77 ms}} (\texttt{\small 4.60 /\allowbreak{} 5.67 /\allowbreak{} 6.01}) & \textbf{\texttt{\small 209.60 pairs/\allowbreak{}s}} (\texttt{\small 0}) & \texttt{\small 41.10}$\times$ & \textbf{\texttt{\small 1,313 MiB}} \\
+ & \textbf{Unified \texttt{\small G3} Risk Cascade} & \textbf{\texttt{\small 98.33\%}} (\texttt{\small 5}) & \textbf{\texttt{\small 8.43 ms}} (\texttt{\small 4.96 /\allowbreak{} 6.28 /\allowbreak{} 185.94}) & \textbf{\texttt{\small 118.51 pairs/\allowbreak{}s}} (\texttt{\small 1.98}) & \textbf{\texttt{\small 23.23}$\times$} & \texttt{\small 7,603 MiB} \emph{(41 smpl)} \\
+ & Unified \texttt{\small G3} Always-Verify \emph{(\texttt{\small n=300} ALL items)} & \texttt{\small 0.0\%} (\texttt{\small 300}) & \texttt{\small 196.00 ms} (\texttt{\small 189.7 /\allowbreak{} 246.1 /\allowbreak{} 278.4}) & \texttt{\small 5.10 pairs/\allowbreak{}s} (\texttt{\small 5.10}) & \texttt{\small 1.00}$\times$ & \texttt{\small 7,603 MiB} \emph{(914 smpl)} \\
+\textbf{Radiologist \texttt{\small RadEvalX} (\texttt{\small n=100})} & Standalone Dual-KD Draft \emph{(Isolated)} & \texttt{\small 100.0\%} (\texttt{\small 0}) & \textbf{\texttt{\small 4.30 ms}} (\texttt{\small 4.29 /\allowbreak{} 4.52 /\allowbreak{} 4.60}) & \textbf{\texttt{\small 232.29 pairs/\allowbreak{}s}} (\texttt{\small 0}) & \texttt{\small 39.51}$\times$ & \textbf{\texttt{\small 1,313 MiB}} \\
+ & \textbf{Unified \texttt{\small G3} Risk Cascade} & \textbf{\texttt{\small 78.00\%}} (\texttt{\small 22}) & \textbf{\texttt{\small 42.02 ms}} (\texttt{\small 5.03 /\allowbreak{} 180.11 /\allowbreak{} 201.93}) & \textbf{\texttt{\small 23.79 pairs/\allowbreak{}s}} (\texttt{\small 5.23}) & \textbf{\texttt{\small 4.04}$\times$} & \texttt{\small 7,603 MiB} \emph{(67 smpl)} \\
+ & Unified \texttt{\small G3} Always-Verify \emph{(\texttt{\small n=100} ALL items)} & \texttt{\small 0.0\%} (\texttt{\small 100}) & \texttt{\small 169.95 ms} (\texttt{\small 169.6 /\allowbreak{} 184.7 /\allowbreak{} 193.4}) & \texttt{\small 5.88 pairs/\allowbreak{}s} (\texttt{\small 5.88}) & \texttt{\small 1.00}$\times$ & \texttt{\small 7,603 MiB} \emph{(267 smpl)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Every single item across all three queues [1,600 pairs total] is timed live for all three policies with zero subsampling; Always-Verify measures strictly \texttt{\small RadGraph + A0\_\allowbreak{}OrigCREPE + libllama + decode} without charging \texttt{\small S1} latency. \textbackslash\{\}*Locked-test cascade runtime uses Stage 6.2's full 1,200-item live execution at the exact locked threshold $\tau^\star_{\text{G3}}=0.068395$ [\texttt{\small 45} escalations; \texttt{\small idx=845} fast-accepted live in \texttt{\small 4.604 ms}], eliminating any operating-point gap; cross-session speedup vs. Stage 6 Always-Verify [\texttt{\small 185.42 ms}] is \texttt{\small 17.21}$\times$, alongside the conservative same-session Stage 6 46-esc baseline [\texttt{\small 12.32 ms /\allowbreak{} 81.11 pairs/\allowbreak{}s /\allowbreak{} 15.04}$\times$\texttt{\small  /\allowbreak{} 7,603 MiB}]. Standalone peak VRAM \texttt{\small 1,313 MiB} [\texttt{\small 1.28 GiB}] spans a shared 120-sample polling window [effective interval \texttt{\small \textasciitilde{}63}--\texttt{\small 64 ms}].}\end{minipage}
+\end{table}
+\textbf{Headline Takeaway}: Under the unified \texttt{\small bs=1} executable \texttt{\small G3} pipeline on \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200}, selective verification significantly improves count \texttt{\small MAE} over standalone drafting (\texttt{\small 0.0635 }$\to$\texttt{\small  0.0600}, \texttt{\small p\_\allowbreak{}boot = 0.0070}, Holm \texttt{\small 0.0070}), lifting \texttt{\small Micro-AP (0.9310 }$\to$\texttt{\small  0.9333)}, \texttt{\small Micro-F1@0.5 (0.8805 }$\to$\texttt{\small  0.8909)}, \texttt{\small Brier (0.0363 }$\to$\texttt{\small  0.0338)}, and \texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b (0.6555 }$\to$\texttt{\small  0.6825)} while delivering \texttt{\small 10.77 ms} mean latency and \texttt{\small 92.77 pairs/\allowbreak{}s} at the exact 45-escalation operating point (\textbf{\texttt{\small 17.21}$\times$} vs. Always-Verify; conservative same-session 46-esc \textbf{\texttt{\small 15.04}$\times$}). Relative to isolated standalone drafting (\texttt{\small 4.66 ms}, \texttt{\small 214.19 pairs/\allowbreak{}s}, \texttt{\small 1,313 MiB}), the cascade trades \texttt{\small +6.11 ms} mean latency, \texttt{\small P99 = 164.20 ms}, and \texttt{\small +5,904 MiB} co-resident VRAM for finite-sample risk control and targeted error correction. On OOD \texttt{\small RadEvalX}, frozen NoPrior \texttt{\small G3} cascading trails standalone drafting in count MAE (\texttt{\small 0.2587} vs. \texttt{\small 0.2550}, \texttt{\small p = 0.6222}), with 6-class \texttt{\small Macro-AP} (\texttt{\small 0.8704}) driven by rare \texttt{\small LOC} (4 non-rare classes \texttt{\small 0.8547 }$\to$\texttt{\small  0.8472}), whereas \texttt{\small G3 + A0Prior} always-verify achieves the lowest count error (\texttt{\small 0.2396}).
+
+\subsection{Ablation 1: Drafter Data Scale, Paired Inputs, and Distillation (RQ1)}
+Figure 3 and Tables 5a--5b isolate training data scale, paired-input anti-shortcut validity, and cross-source distillation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig03_draft_ablation_en.png}
+\caption{Lightweight Drafter Scaling, Anti-Shortcut Pairing Controls, Cross-Domain Distillation, and RadEvalX Per-Class AP}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Training Scale and Anti-Shortcut Input Pairing Ablation (Fixed 110M Encoder \& MIMIC Proxy Rules)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Group \& Configuration & Manipulated Factor & Dev \texttt{\small dev\_\allowbreak{}1200} \texttt{\small Median MAE} $\downarrow$ & Dev \texttt{\small Mean MAE} $\downarrow$ & Held-Out Rule Set B \texttt{\small Mean MAE} $\downarrow$ & Dev \texttt{\small Macro-AP} $\uparrow$ & Historical \texttt{\small MIMIC-300} \texttt{\small Med /\allowbreak{} Mean MAE} $\downarrow$ \\
+\midrule
+\textbf{Baseline}: Original Frozen \texttt{\small CREPE} & None & 0.2494 & 0.2494 & 0.2586 & 0.6131 & \texttt{\small 0.2790 /\allowbreak{} 0.2790} \\
+\textbf{Scale 1}: 2k MIMIC Supervised & Training pairs = 2,000 & 0.1118 & 0.2200 & 0.2342 & 0.7448 & \texttt{\small 0.1506 /\allowbreak{} 0.2587} \\
+\textbf{Scale 2}: 8k MIMIC Supervised & Training pairs = 8,000 & 0.0660 & 0.1128 & 0.1375 & 0.8849 & \texttt{\small 0.1089 /\allowbreak{} 0.1459} \\
+\textbf{Scale 3}: 20k MIMIC Supervised & Training pairs = 20,000 & \textbf{0.0610} & \textbf{0.0912} & \textbf{0.1185} & \textbf{0.8993} & \textbf{\texttt{\small 0.0744 /\allowbreak{} 0.1034}} \\
+\textbf{Control A}: 8k Candidate-Only & Remove reference report & 0.1453 & 0.2133 & 0.2179 & 0.5745 \emph{($-$0.3104)} & \texttt{\small 0.2878 /\allowbreak{} 0.3285} \\
+\textbf{Control B}: 20k Shuffled Reference & Permute test references & 0.5665 & 0.8084 & --- & 0.2892 \emph{($-$0.6101)} & --- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Control A retrains and evaluates without reference reports; Control B holds trained 20k weights frozen and permutes test references only.}\end{minipage}
+\end{table}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Training Scale (Figure 3a)}: \emph{Question}: Does scaling proxy supervision improve in-distribution verification? \emph{Controls}: Identical 110M encoder, multi-task heads, and Rule Set A. \emph{Intervention}: Nested 2k $\to$ 8k $\to$ 20k training pairs for 3 epochs. \emph{Result}: Dev \texttt{\small Median MAE} falls \texttt{\small 0.1118 }$\to$\texttt{\small  0.0660 }$\to$\texttt{\small  0.0610} and \texttt{\small Macro-AP} rises \texttt{\small 0.7448 }$\to$\texttt{\small  0.8993}, with matching reductions on unseen Rule Set B (\texttt{\small 0.2342 }$\to$\texttt{\small  0.1185}). \emph{Scope}: Fixed epochs link larger datasets with more gradient steps, capturing their joint effect.
+\item \textbf{Anti-Shortcut Input Pairing (Figure 3b)}: \emph{Question}: Does the drafter genuinely compare reference and candidate reports? \emph{Controls}: Matched 8k scale/evaluation set; or frozen trained 20k weights and candidate text. \emph{Intervention}: Removing reference reports or permuting references at test time. \emph{Result}: Paired input beats candidate-only by \texttt{\small +0.3104} \texttt{\small Macro-AP} at 8k (\texttt{\small 0.5745 }$\to$\texttt{\small  0.8849}), while shuffling test references collapses 20k \texttt{\small Macro-AP} by $-$\texttt{\small 0.6101} (\texttt{\small 0.8993 }$\to$\texttt{\small  0.2892}). \emph{Scope}: Both negative controls support paired reference utilization without ruling out all subtler proxy distribution cues.
+\end{enumerate}
+\begin{table}[t]
+\centering
+\caption{Cross-Source Mixed Training and Unconfounded 5-Rung Distillation Causal Matrix (All Values Verified Against JSON)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Configuration & Teachers \& Filtering & Locked 1,200 \texttt{\small Med /\allowbreak{} Mean MAE} $\downarrow$ & \texttt{\small RadEvalX} \texttt{\small Mean MAE} $\downarrow$ & \texttt{\small RadEvalX} \texttt{\small Median MAE} $\downarrow$ & \texttt{\small RadEvalX} \texttt{\small Macro /\allowbreak{} Micro-AP} $\uparrow$ & \texttt{\small RadEvalX} \texttt{\small Brier} $\downarrow$ & \texttt{\small IU dev\_\allowbreak{}500} \texttt{\small Med /\allowbreak{} Mean MAE} $\downarrow$ \\
+\midrule
+Original Frozen \texttt{\small CREPE} & --- & \texttt{\small 0.2581 /\allowbreak{} 0.2581} & 0.3286 & 0.3286 & \texttt{\small 0.6618 /\allowbreak{} 0.8544} & 0.08535 & \texttt{\small 0.2610 /\allowbreak{} 0.2610} \\
+20k MIMIC-Only Supervised & --- & \textbf{\texttt{\small 0.0611}} / \texttt{\small 0.0907} & 0.3539 & \texttt{\small 0.2500} & \texttt{\small 0.6617 /\allowbreak{} 0.8209} & 0.09235 & \texttt{\small 0.1533 /\allowbreak{} 0.1928} \\
+21.5k Mixed-Source (No KD) & None & \texttt{\small 0.0663 /\allowbreak{} 0.0919} & 0.3281 & 0.2550 & \texttt{\small 0.6866 /\allowbreak{} 0.8907} & \texttt{\small 0.08966} & \textbf{\texttt{\small 0.0367 /\allowbreak{} 0.0743}} \\
+\textbf{21.5k Single-Teacher Unfiltered (\texttt{\small Gemma4})} & \textbf{G4 $\cdot$ Unfilt 1.0} & \texttt{\small 0.0613 /\allowbreak{} 0.0905} & \texttt{\small 0.2773} & \textbf{\texttt{\small 0.2450}} & \texttt{\small 0.7953 /\allowbreak{} 0.8920} & \texttt{\small 0.06937} & \texttt{\small 0.0933 /\allowbreak{} 0.1192} \\
+21.5k Single-Teacher Filtered (\texttt{\small Gemma4}) & G4 $\cdot$ Error-Filt & \texttt{\small 0.0617 /\allowbreak{}} \textbf{\texttt{\small 0.0891}} & 0.2843 & 0.2550 & \texttt{\small 0.6860 /\allowbreak{} 0.8855} & \texttt{\small 0.07225} & \texttt{\small 0.0960 /\allowbreak{} 0.1204} \\
+**21.5k Dual-Teacher Equal *(Unfiltered)*** & \textbf{G4+MG2 $\cdot$ 0.5/0.5} & \texttt{\small 0.0639 /\allowbreak{} 0.0925} & \textbf{\texttt{\small 0.2770}} & 0.2550 & \texttt{\small 0.6824 /\allowbreak{} 0.8927} & \texttt{\small 0.06867} & \texttt{\small 0.0903 /\allowbreak{} 0.1144} \\
+\textbf{21.5k Dual-Teacher Reliability KD} & G4+MG2 $\cdot$ Rel+JSD & \texttt{\small 0.0633 /\allowbreak{} 0.0915} & \texttt{\small 0.2785} & 0.2550 & \textbf{\texttt{\small 0.8197 /\allowbreak{} 0.8967}} & \textbf{\texttt{\small 0.06706}} & \texttt{\small 0.0947 /\allowbreak{} 0.1161} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: All four KD rows share the identical 21.5k training pool, 5,500 teacher-cached report pairs [\texttt{\small 33,000} category slots], hyperparameters, and \texttt{\small seed=42}. Adding \texttt{\small Single-Teacher Unfiltered} decouples teacher count from error filtering; \texttt{\small Dual-Equal }$\to$\texttt{\small  Dual-Rel} jointly introduces error filtering, prior category scaling, and JSD down-weighting, capturing the overall conditional effect of the reliability mechanism.}\end{minipage}
+\end{table}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Unconfounded 5-Rung Distillation Attribution \& Selection Trade-Off (Figure 3c--d)}: Including the unfiltered single-teacher control cleanly separates four mechanisms: (a) \textbf{Dense soft-logit distillation drives \texttt{\small RadEvalX} transfer}: \texttt{\small Mixed (No KD) }$\to$\texttt{\small  Single-Unfiltered} cuts \texttt{\small RadEvalX} Mean MAE by \texttt{\small +0.0508} (\texttt{\small 0.3281 }$\to$\texttt{\small  0.2773, p = 0.0001}), reduces \texttt{\small Brier} (\texttt{\small 0.08966 }$\to$\texttt{\small  0.06937}), and improves \texttt{\small locked\_\allowbreak{}test} Median MAE (\texttt{\small 0.0663 }$\to$\texttt{\small  0.0613, p = 0.0026}); (b) \textbf{Error filtering trades ID vs. OOD}: filtering \texttt{\small Gemma4} improves \texttt{\small locked\_\allowbreak{}test} Mean MAE (\texttt{\small 0.0905 }$\to$\texttt{\small  0.0891, p = 0.0004}) but hurts \texttt{\small RadEvalX} Mean MAE (\texttt{\small 0.2773 }$\to$\texttt{\small  0.2843, p = 0.0004}) and \texttt{\small Brier} (\texttt{\small p = 0.0296}); (c) \textbf{Pure 2nd-teacher effect is domain-dependent}: under identical unfiltered 5,500 teacher-cached report pairs (\texttt{\small 33,000} category slots) (\texttt{\small Single-Unfiltered }$\to$\texttt{\small  Dual-Equal}), \texttt{\small RadEvalX} Mean MAE (\texttt{\small 0.2773} vs. \texttt{\small 0.2770}, \texttt{\small p = 0.8526}) and \texttt{\small Brier} (\texttt{\small p = 0.6514}) show no significant gap, whereas adding \texttt{\small MedGemma2} significantly improves \texttt{\small IU dev\_\allowbreak{}500} Mean MAE (\texttt{\small 0.1192 }$\to$\texttt{\small  0.1144, p = 0.0001}) and \texttt{\small Brier} (\texttt{\small p = 0.0010}) while slightly trailing on \texttt{\small locked\_\allowbreak{}test} (\texttt{\small 0.0613 }$\to$\texttt{\small  0.0639, p = 0.0046}); (d) \textbf{Reliability weighting scope}: \texttt{\small Dual-Equal }$\to$\texttt{\small  Dual-Rel} significantly recovers \texttt{\small locked\_\allowbreak{}test} Mean MAE (\texttt{\small 0.0925 }$\to$\texttt{\small  0.0915, p = 0.0130}) and attains the lowest \texttt{\small RadEvalX Brier} point estimate (\texttt{\small 0.06706}, \texttt{\small p = 0.1522} vs. equal), with non-significant \texttt{\small RadEvalX} Mean MAE difference (\texttt{\small p = 0.2588}). As Figure 3d shows, \texttt{\small \textasciitilde{}96.5\%} of the \texttt{\small +0.1337} Macro-AP gap over filtered single-teacher KD comes from rare \texttt{\small LOC} ($n=2$) and \texttt{\small SEV} ($n=1$) (the other four classes average \texttt{\small +0.0071}). Under a strict ID median-MAE or proxy \texttt{\small Cost(5)} criterion, the 20k supervised cascade (\texttt{\small 0.0574} / \texttt{\small 1.9515}) is co-recommended; we feature \texttt{\small Dual-Rel} for its best \texttt{\small RadEvalX Brier (0.06706)}, highest ID ranking, and avoidance of 20k's OOD expected-MAE overfitting (\texttt{\small 0.3539}) and \texttt{\small 99\%} blind pass-through.
+\end{enumerate}
+\subsection{Ablation 2: In-Distribution vs. OOD Capability Reversal \& Verifier Anchor Control}
+Figure 4 compares matched count MAE across identical strategies on the 1,200-patient in-distribution test set versus OOD \texttt{\small RadEvalX 100}; Table 6 isolates the verifier fusion weight ($\lambda=0.8$ vs. $\lambda=1.0$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig04_id_vs_ood_reversal_en.png}
+\caption{Relative Capability Reversal Between In-Distribution Held-Out Patients and OOD Radiologist Consensus}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Verifier Reference-Anchor Control (Fixed \texttt{\small MedGemma2:E4B}, All Six Categories)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Always-Verify Configuration & In-Dist. 1,200 \texttt{\small MAE} $\downarrow$ & In-Dist. \texttt{\small Macro-AP} $\uparrow$ & Historical \texttt{\small MIMIC-300} \texttt{\small MAE} $\downarrow$ & \texttt{\small RadEvalX} \texttt{\small MAE} $\downarrow$ & \texttt{\small RadEvalX} \texttt{\small Macro /\allowbreak{} Micro-AP} $\uparrow$ \\
+\midrule
+Fixed Original-\texttt{\small CREPE} Reference ($\lambda=0.8$, Primary) & 0.2094 & \textbf{0.6308} & 0.2269 & 0.2383 & \textbf{\texttt{\small 0.8318 /\allowbreak{} 0.8640}} \\
+Verifier-Only Counts ($\lambda=1.0$, No Blending) & \textbf{0.2013} & 0.3461 \emph{(discrete)} & \textbf{0.2217} & \textbf{0.2250} & \texttt{\small 0.4397 /\allowbreak{} 0.6619} \emph{(discrete)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Fixed original-\texttt{\small CREPE} reference ($\lambda=0.8$) keeps the verifier baseline independent of the evaluated student while preserving continuous presence ranking; pure integer counts ($\lambda=1.0$) lower step-function AP via ties but achieve slightly lower MAE.}\end{minipage}
+\end{table}
+Figure 4 demonstrates the \textbf{relative capability reversal} governing selective verification: in-distribution, fine-tuned 110M drafters (\texttt{\small 0.0611 /\allowbreak{} 0.0635}) strongly outperform zero-shot always-verify (unified \texttt{\small G3} \texttt{\small 0.2015}; \texttt{\small G0} \texttt{\small 0.2094}), whereas on shifted \texttt{\small RadEvalX} radiologist consensus, \texttt{\small G3 + A0Prior} always-verify (\texttt{\small 0.2396}; historical fixed-ref \texttt{\small 0.2383}) regains the lowest count error.
+
+\subsection{Ablation 3: Risk-Controlled Acceptance, Escalated-Slice Gain, and OOD Overshoot (RQ2)}
+Figure 5 decouples realized positive excess loss $R_+$ from escalated-subset correction gain $G_{\text{review}}$; Tables 7a and 7b report calibration parameters and escalated-slice audits.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig05_crc_risk_and_review_gain_en.png}
+\caption{Finite-Sample CRC Positive Excess Loss vs. Risk Budget and Escalated-Subset Mean Correction Gain}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Independent Calibration (\texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}) Locked Thresholds and Realized Test Risk ($B_L=5.0, \epsilon=0.015$)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Calibration Setup (\texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}, $n=600$) & Threshold $\tau^\star$ & Cal Accept Rate & Empirical $R_+$ & Finite-Sample LHS ($\le$\texttt{\small 0.015}) \\
+\midrule
+Original \texttt{\small CREPE} Cascade & \texttt{\small 0.04270} & \texttt{\small 25.17\%} & \texttt{\small 0.00663} & \texttt{\small 0.01493} \\
+20k Supervised Median Cascade & \texttt{\small 0.08250} & \texttt{\small 94.50\%} & \texttt{\small 0.00658} & \texttt{\small 0.01489} \\
+\textbf{Unified \texttt{\small G3} Dual-Teacher Cascade (Primary, \texttt{\small bs=1} Tie-Safe CRC)} & \texttt{\small 0.06840} & \texttt{\small 94.83\%} & \texttt{\small 0.00662} & \texttt{\small 0.01493} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Independent Calibration (\texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600}) Locked Thresholds and Realized Test Risk ($B_L=5.0, \epsilon=0.015$) (Part II: Test Verification)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccccc}
+\toprule
+Test Risk Verification & Eval Split & Accept Rate & Realized $R_+$ $\downarrow$ & Drafter Gain $R_-$ & Net Diff (\texttt{\small Cas}$-$\texttt{\small Ver}) & One-Sided Non-Inf \texttt{\small U95} ($\le$\texttt{\small 0.010}?) \\
+\midrule
+Original \texttt{\small CREPE} Cascade \emph{(Stage 4 \texttt{\small G0})} & Locked 1,200 & \texttt{\small 27.00\%} & \textbf{\texttt{\small 0.00953}} & \texttt{\small 0.00784} & \texttt{\small +0.0017} & \texttt{\small +0.0040} (Meets) \\
+ & \texttt{\small MIMIC-300} & \texttt{\small 14.33\%} & \textbf{\texttt{\small 0.00406}} & \texttt{\small 0.00564} & \texttt{\small -0.0016} & \texttt{\small +0.0016} (Meets) \\
+ & \texttt{\small RadEvalX} & \texttt{\small 4.00\%} & \textbf{\texttt{\small 0.00535}} & \texttt{\small 0.00000} & \texttt{\small +0.0054} & \texttt{\small +0.0107} (Fails) \\
+20k Supervised Cascade \emph{(Stage 4 \texttt{\small G0})} & Locked 1,200 & \texttt{\small 95.50\%} & \textbf{\texttt{\small 0.00640}} & \texttt{\small 0.15845} & \texttt{\small -0.1521} & \texttt{\small -0.1441} (Meets) \\
+ & \texttt{\small MIMIC-300} & \texttt{\small 96.33\%} & \textbf{\texttt{\small 0.00935}} & \texttt{\small 0.15573} & \texttt{\small -0.1464} & \texttt{\small -0.1316} (Meets) \\
+ & \texttt{\small RadEvalX} & \texttt{\small 99.00\%} & \texttt{\small 0.08228} \emph{(Overshoot)} & \texttt{\small 0.07189} & \texttt{\small +0.0104} & \texttt{\small +0.0418} (Fails) \\
+\textbf{Unified \texttt{\small G3} Dual-Teacher Cascade (Primary, Stage 6.1)} & \textbf{Locked 1,200} & \textbf{\texttt{\small 96.25\%}} & \textbf{\texttt{\small 0.00662}} & \texttt{\small 0.14816} & \textbf{\texttt{\small -0.1415}} & \textbf{\texttt{\small -0.1338} (Meets)} \\
+ & \texttt{\small MIMIC-300} & \texttt{\small 98.33\%} & \texttt{\small 0.01721} \emph{(Mild Over.)} & \texttt{\small 0.13001} & \texttt{\small -0.1128} & \texttt{\small -0.0974} (Meets) \\
+ & \texttt{\small RadEvalX} & \texttt{\small 78.00\%} & \texttt{\small 0.05118} \emph{(Overshoot)} & \texttt{\small 0.06507} & \texttt{\small -0.0139} & \textbf{\texttt{\small +0.0141} (Fails)} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Escalated-Subset Audit, Primary Confirmatory Family (Holm-Adjusted), and Competing Gates (Stage 6.1 Unified \texttt{\small bs=1} \texttt{\small G3} + Stage 4 20k)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Cascade Pairing \& Split \emph{(Fixed \texttt{\small n\_\allowbreak{}esc})} & Standalone Draft \texttt{\small MAE} \emph{(All-Accept $R_+$)} & Same-Budget Random \emph{(1,000 MC $\cdot$ \texttt{\small p\_\allowbreak{}mc})} & Naive Entropy / RiskHead Gate \emph{(Same \texttt{\small n\_\allowbreak{}esc})} & \textbf{CRC Cascade \texttt{\small MAE}} & Overall Gain $\Delta_{\text{review}}$ \emph{(\texttt{\small p\_\allowbreak{}boot})} & Escalated Imp/Deg \& $G_{\text{review}}$ \\
+\midrule
+\textbf{Unified \texttt{\small G3} Dual-KD $\cdot$ Locked 1,200} (\texttt{\small n\_\allowbreak{}esc=45}) & \texttt{\small 0.06347} (\texttt{\small 0.01256}) & \texttt{\small 0.06862 }$\pm$\texttt{\small  0.00094} (\texttt{\small 100\%}, \texttt{\small p\_\allowbreak{}mc=0.001}) & \texttt{\small 0.07619 /\allowbreak{} 0.07742} & \textbf{\texttt{\small 0.05997}} & \textbf{\texttt{\small +0.00351} (\texttt{\small p=0.0070}, Holm \texttt{\small 0.0070})} & \texttt{\small 30 /\allowbreak{} 15} $\cdot$ \textbf{\texttt{\small +0.09350} (\texttt{\small p=0.0068})} \\
+\textbf{20k Sup. (\texttt{\small G0}) $\cdot$ Locked 1,200} (\texttt{\small n\_\allowbreak{}esc=54}) & \texttt{\small 0.06111} (\texttt{\small 0.01388}) & \texttt{\small 0.06783 }$\pm$\texttt{\small  0.00109} (\texttt{\small 100\%}, \texttt{\small p\_\allowbreak{}mc=0.001}) & \texttt{\small 0.07614 /\allowbreak{} 0.07611} & \textbf{\texttt{\small 0.05735}} & \textbf{\texttt{\small +0.00376} (\texttt{\small p=0.0198})} & \texttt{\small 35 /\allowbreak{} 19} $\cdot$ \textbf{\texttt{\small +0.08366} (\texttt{\small p=0.0188})} \\
+Unified \texttt{\small G3} Dual-KD $\cdot$ \texttt{\small MIMIC-300} (\texttt{\small n\_\allowbreak{}esc=5}) & \textbf{\texttt{\small 0.09667}} (\texttt{\small 0.01721}) & \texttt{\small 0.09858 }$\pm$\texttt{\small  0.00122} (\texttt{\small 4.7\%}, \texttt{\small p\_\allowbreak{}mc=0.953}) & \texttt{\small 0.10096 /\allowbreak{} 0.09891} & \texttt{\small 0.10067} & \texttt{\small -0.00401} (\texttt{\small p=0.0158}) & \texttt{\small 0 /\allowbreak{} 5} $\cdot$ \texttt{\small -0.24037} \emph{(sign \texttt{\small p=0.0625})} \\
+Unified \texttt{\small G3} Dual-KD $\cdot$ \texttt{\small RadEvalX 100} (\texttt{\small n\_\allowbreak{}esc=22}) & \texttt{\small 0.25500} (\texttt{\small 0.06442}) & \texttt{\small 0.25870 }$\pm$\texttt{\small  0.00783} (\texttt{\small 50.4\%}, \texttt{\small p\_\allowbreak{}mc=0.497}) & \texttt{\small 0.24481 /\allowbreak{} 0.24962} & \texttt{\small 0.25865} & \texttt{\small -0.00365} (\texttt{\small p=0.6222}) & \texttt{\small 10 /\allowbreak{} 12} $\cdot$ \texttt{\small -0.01660} (\texttt{\small p=0.6318}) \\
+Orig. \texttt{\small CREPE} (\texttt{\small G0}) $\cdot$ Locked 1,200 (\texttt{\small n\_\allowbreak{}esc=876}) & \texttt{\small 0.25806} & \texttt{\small \textasciitilde{}0.22253} \emph{(analytical)} & --- & \texttt{\small 0.21108} & \texttt{\small +0.04698} & \texttt{\small 597 /\allowbreak{} 279} $\cdot$ \texttt{\small +0.06436} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Calibration has 599 unique scores across 600 items with zero ties at $\tau^\star$ [\texttt{\small n\_\allowbreak{}tied\_\allowbreak{}at\_\allowbreak{}tau=1}]. All four pre-specified Primary Confirmatory Family hypotheses pass Holm-Bonferroni at $\alpha$\texttt{\small =0.01}: \texttt{\small H1} cascade vs. draft \texttt{\small p\_\allowbreak{}holm=0.0070}, \texttt{\small H2} vs. entropy \texttt{\small 0.0004}, \texttt{\small H3} vs. risk-head \texttt{\small 0.0004}, \texttt{\small H4} vs. always-verify \texttt{\small 0.0004}. For \texttt{\small MIMIC-300} [\texttt{\small n\_\allowbreak{}esc=5}], exact two-sided sign test is \texttt{\small 0.0625}, cautioning against over-interpreting bootstrap floor \texttt{\small 0.0001} at $n=5$.}\end{minipage}
+\end{table}
+\textbf{Attribution, Dedup/Denoise Sensitivity, Error-Regime \& Rule-Bank Stratification, and OOD Boundaries}:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Direct Significance vs. Standalone Draft \& Competing Gates}: On \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} under unified \texttt{\small bs=1} \texttt{\small G3}, selective verification significantly lowers MAE over standalone drafting (\texttt{\small +0.00351}, 95\% CI \texttt{\small [+0.00092, +0.00628], p\_\allowbreak{}boot = 0.0070, p\_\allowbreak{}holm = 0.0070}; \texttt{\small 30/\allowbreak{}15} escalated, $G_{\text{review}} = +0.09350, p = 0.0068$; exact identity $R_\pi - R_V = 0.00662 - 0.14816 = -0.14153$). At identical \texttt{\small n\_\allowbreak{}esc=45}, \textbf{naive Entropy (\texttt{\small 0.07619}) and RiskHead (\texttt{\small 0.07742}) gates degrade far below random escalation (\texttt{\small 0.06862}) and standalone drafting (\texttt{\small 0.06347})}, whereas the Ridge scorer beats both by \texttt{\small +0.01622} and \texttt{\small +0.01745} (\texttt{\small p\_\allowbreak{}boot = 0.0001, p\_\allowbreak{}holm = 0.0004}) and beats \texttt{\small 100\%} of 1,000 random draws (\texttt{\small p\_\allowbreak{}mc = 0.001}). We distinguish two roles: \textbf{same-budget competing gates validate the learned Ridge scorer's ranking advantage, while CRC independently locks the threshold to bound finite-sample positive excess loss}. Candidly, standalone drafting already achieves empirical all-accept $R_+ = 0.01256 \le 0.015$ post-hoc (CRC escalates 45 cases due to finite-sample margin \texttt{\small 0.00832}); halving $R_+$ to \texttt{\small 0.00662} costs \texttt{\small +6.11 ms} mean latency and \texttt{\small +5,904 MiB} co-resident VRAM (\texttt{\small +7.66 ms /\allowbreak{} +6,290 MiB} in the Stage 6 same-session baseline).
+\item \textbf{Dedup/Denoise Sensitivity, Error-Count Stratification \& Rule-Bank Divergence}: (a) Excluding the 13 identical-text noisy labels (\texttt{\small n=1,187}: \texttt{\small +0.00354, p=0.0102}), the 24 exact train--test duplicates (\texttt{\small n=1,176}: \texttt{\small +0.00358, p=0.0090}), or \textbf{both (\texttt{\small n=1,167}: Draft \texttt{\small 0.06070 }$\to$\texttt{\small  Cas 0.05709}, \texttt{\small +0.00361}, 95\% CI \texttt{\small [+0.00090, +0.00645], p\_\allowbreak{}boot = 0.0102, R+ = 0.00680})} preserves robust significance; (b) \textbf{Generation-Mode vs. Exact-Error-Count Stratification}: By generation mode (\texttt{\small gen\_\allowbreak{}regime}), \texttt{\small clean} (\texttt{\small n = 300, esc = 21}: \texttt{\small 0.02833 }$\to$\texttt{\small  0.00987}, \textbf{\texttt{\small +0.01846, p = 0.0001}}) and \texttt{\small single} (\texttt{\small n = 420, esc = 8}: \texttt{\small 0.03175 }$\to$\texttt{\small  0.02928}, \textbf{\texttt{\small +0.00246, p = 0.0074}}) improve, \texttt{\small hard\_\allowbreak{}cf} is flat (\texttt{\small n = 180, esc = 3, +0.00048, p = 0.7894}), and \texttt{\small multi} degrades (\texttt{\small n = 300, esc = 13}: \texttt{\small 0.15667 }$\to$\texttt{\small  0.16484}, \textbf{$-$\texttt{\small 0.00817, p = 0.0002}}); re-stratifying strictly by \textbf{exact ground-truth total error count} yields \texttt{\small =1 error} (\texttt{\small n = 504, esc = 9: +0.00221, p = 0.0038}) and $\ge$\texttt{\small 2 errors} (\texttt{\small n = 396, esc = 15: }$-$\texttt{\small 0.00617, p = 0.0054}; by non-zero categories: \texttt{\small =1 cat n=534: +0.00208}, $\ge$\texttt{\small 2 cats n=366: }$-$\texttt{\small 0.00668}), giving $-$\texttt{\small 0.00148 (p = 0.2168)} across all 900 error-bearing cases; (c) \textbf{Key Post-Hoc Rule-Bank Discovery (\texttt{\small Bank A vs. Bank B})}: Splitting by lexical rule bank shows \texttt{\small Bank A} (seen during drafter training, \texttt{\small n = 600, esc = 6}) degrades slightly (\texttt{\small 0.04222 }$\to$\texttt{\small  0.04413}, $-$\texttt{\small 0.00191, p = 0.0044}), whereas \textbf{\texttt{\small Bank B} (unseen lexical rule set, \texttt{\small n = 600, esc = 39}) improves substantially (\texttt{\small 0.08472 }$\to$\texttt{\small  0.07580}, \texttt{\small +0.00892, p = 0.0002})}; notably, \textbf{all 21 zero-error escalations come from unseen \texttt{\small Bank B} clean paraphrases} (\texttt{\small bank\_\allowbreak{}B\_\allowbreak{}zero\_\allowbreak{}err, n = 144, esc = 21}: \texttt{\small 0.05903 }$\to$\texttt{\small  0.02056, +0.03846, p = 0.0001}, whereas \texttt{\small bank\_\allowbreak{}A\_\allowbreak{}zero\_\allowbreak{}err, n = 156} already has \texttt{\small 0.00000} draft error). Thus, over a strong domain-tuned drafter, the zero-shot cascade acts primarily as a \textbf{lexical-shift false-alarm filter} rather than outperforming fine-tuned drafting on complex multi-error mixtures.
+\item \textbf{Cross-Distribution Overshoot \& OOD Point-Estimate Observation}: Under unified \texttt{\small G3}, \texttt{\small MIMIC-300} exhibits mild overshoot (\texttt{\small R+ = 0.01721 > 0.015}) and significant degradation ($-$\texttt{\small 0.00401, p = 0.0158}), while OOD \texttt{\small RadEvalX 100} overshoots to \texttt{\small R+ = 0.05118} and fails one-sided non-inferiority (\texttt{\small U95 = +0.0141 > 0.010}). At \texttt{\small n\_\allowbreak{}esc=22} on \texttt{\small RadEvalX}, naive Entropy (\texttt{\small 0.24481}, \texttt{\small p = 0.2172} vs. CRC) and RiskHead (\texttt{\small 0.24962}, \texttt{\small p = 0.4226}) show lower point estimates, but \textbf{neither difference is statistically significant}, remaining an exploratory observation. Historical Stage 4 CRC sensitivity and Oracle optima appear in Appendix Figure A1.
+\end{enumerate}
+\subsection{Ablation 4: High-Penalty Omission Cost and Clinical Alert Fatigue}
+Figure 6 and Tables 8a--8b evaluate asymmetric omission cost \texttt{\small Cost(5)} and report-level significant-omission alerting on \texttt{\small RadEvalX 100}. Note two distinct ground-truth definitions: Figure 3d evaluates \emph{any} omission (\texttt{\small OM }$\ge$\texttt{\small  1}, 78 positives), whereas report-level significant-omission alerting evaluates the clinically significant omission subset (56 positives / 44 negatives, triggered when predicted \texttt{\small OM }$\ge$\texttt{\small  0.5}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig06_omission_cost_and_alerts_en.png}
+\caption{Asymmetric Omission Cost(5) and Report-Level Alert-Fatigue Trade-Off on RadEvalX}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{\texttt{\small RadEvalX 100} Omission Error, Bias, Asymmetric Cost(5), and Brier Score (Unified Stage 4 Accounting)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Configuration (Each Under Own Standard Count) & Count Estimator & \texttt{\small OM MAE} $\downarrow$ & \texttt{\small OM Bias} & Std \texttt{\small Cost(5)} $\downarrow$ & 83.3\% Quantile \texttt{\small Cost(5)} $\downarrow$ & \texttt{\small Brier} $\downarrow$ \\
+\midrule
+Original Frozen \texttt{\small CREPE} & Scalar Regression & 0.9551 & \texttt{\small +0.5955} & 1.6744 & 1.6744 \emph{(same)} & 0.08535 \\
+20k Supervised Drafter & Median Count & 0.9400 & \texttt{\small +0.0200} & 2.7800 & 1.9600 & 0.09235 \\
+20k Supervised Risk Cascade & Median Cascade & 0.9315 & \texttt{\small +0.0115} & 2.7715 & 1.9515 & 0.09036 \\
+Dual-Teacher Distilled Drafter & Median Count & 0.9500 & \texttt{\small -0.5500} & 3.9500 & 3.2000 & \textbf{0.06706} \\
+Dual-Teacher Median Cascade \emph{(Stage 4 / Stage 6.1 \texttt{\small G3})} & Median Cascade & \texttt{\small 0.8815 /\allowbreak{} 0.9158} & \texttt{\small -0.5772 /\allowbreak{} -0.5630} & \texttt{\small 3.7989 /\allowbreak{} 3.8734} & \texttt{\small 3.1449 /\allowbreak{} 3.1681} & \texttt{\small 0.06723 /\allowbreak{} 0.06423} \\
+\texttt{\small MedGemma2} Unified \texttt{\small G3} Always-Verify \emph{(NoPrior, Stage 6.1)} & Fixed-Ref Blend & \texttt{\small 0.6221} & \texttt{\small +0.1991} & \textbf{\texttt{\small 1.4681}} & \texttt{\small 1.2989} & \texttt{\small 0.10619} \\
+\texttt{\small MedGemma2} Fixed-Ref Always-Verify \emph{(Stage 4 Historical)} & Fixed-Ref Blend & 0.5869 & \texttt{\small +0.0871} & \texttt{\small 1.5864} & 1.3326 & 0.09300 \\
+\texttt{\small MedGemma2} Pure LLM ($\lambda=1.0$) & Discrete Verifier & \textbf{0.5200} & \texttt{\small -0.0400} & 1.6400 & \textbf{1.2600} & 0.11799 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{\texttt{\small RadEvalX 100} Report-Level Significant-Omission Binary Alerting (Threshold \texttt{\small Predicted }$\ge$\texttt{\small  0.5}, 56 Pos / 44 Neg; Stage 6.2 Unified \texttt{\small G3} + Stage 4 Historical Controls)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Configuration \emph{(Protocol Annotated)} & Std Confusion \texttt{\small TP/\allowbreak{}FP/\allowbreak{}TN/\allowbreak{}FN} & Recall \texttt{\small [CP 95\%]} & Specificity (\texttt{\small Std }$\to$\texttt{\small  83.3\%}) $\uparrow$ & Alert Rate (\texttt{\small Std }$\to$\texttt{\small  83.3\%}) \\
+\midrule
+Always-Positive Baseline (Uninformative) & \texttt{\small 56 /\allowbreak{} 44 /\allowbreak{} 0 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 0.0\% }$\to$\texttt{\small  0.0\%} & \texttt{\small 100\% }$\to$\texttt{\small  100\%} \\
+\textbf{Standalone Dual-KD Drafter} \emph{(Stage 6.2 \texttt{\small bs=1})} & \texttt{\small 55 /\allowbreak{} 41 /\allowbreak{} 3 /\allowbreak{} 1} & \texttt{\small 0.982 [0.9045, 0.9995]} & \texttt{\small 6.8\% }$\to$\texttt{\small  0.0\%} & \texttt{\small 96\% }$\to$\texttt{\small  100\%} \\
+\textbf{Unified \texttt{\small G3} Dual-KD Cascade} \emph{(Stage 6.2 Primary)} & \texttt{\small 55 /\allowbreak{} 32 /\allowbreak{} 12 /\allowbreak{} 1} & \texttt{\small 0.982 [0.9045, 0.9995]} & \texttt{\small 27.3\% }$\to$\texttt{\small  11.4\%} & \texttt{\small 87\% }$\to$\texttt{\small  95\%} \\
+\textbf{Unified \texttt{\small G3} Always-Verify} \emph{(Stage 6.2 NoPrior)} & \texttt{\small 55 /\allowbreak{} 31 /\allowbreak{} 13 /\allowbreak{} 1} & \texttt{\small 0.982 [0.9045, 0.9995]} & \texttt{\small 29.5\% }$\to$\texttt{\small  11.4\%} & \texttt{\small 86\% }$\to$\texttt{\small  95\%} \\
+Original Frozen \texttt{\small CREPE} \emph{(Stage 4 Scalar)} & \texttt{\small 56 /\allowbreak{} 39 /\allowbreak{} 5 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 11.4\% }$\to$\texttt{\small  11.4\%} & \texttt{\small 95\% }$\to$\texttt{\small  95\%} \\
+20k Supervised Drafter \emph{(Stage 4)} & \texttt{\small 56 /\allowbreak{} 43 /\allowbreak{} 1 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 2.3\% }$\to$\texttt{\small  0.0\%} & \texttt{\small 99\% }$\to$\texttt{\small  100\%} \\
+20k Supervised Risk Cascade \emph{(Stage 4)} & \texttt{\small 56 /\allowbreak{} 42 /\allowbreak{} 2 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 4.5\% }$\to$\texttt{\small  2.3\%} & \texttt{\small 98\% }$\to$\texttt{\small  99\%} \\
+Dual-Teacher Median Cascade \emph{(Stage 4 Hist. Prior Cache)} & \texttt{\small 56 /\allowbreak{} 33 /\allowbreak{} 11 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 25.0\% }$\to$\texttt{\small  9.1\%} & \texttt{\small 89\% }$\to$\texttt{\small  96\%} \\
+\texttt{\small MedGemma2} Fixed-Ref Always-Verify \emph{(Stage 4 Hist.)} & \texttt{\small 56 /\allowbreak{} 29 /\allowbreak{} 15 /\allowbreak{} 0} & \texttt{\small 1.000 [0.9362, 1.0000]} & \texttt{\small 34.1\% }$\to$\texttt{\small  15.9\%} & \texttt{\small 85\% }$\to$\texttt{\small  93\%} \\
+\texttt{\small MedGemma2} Pure LLM ($\lambda=1.0$, Stage 4) & \textbf{\texttt{\small 56 /\allowbreak{} 27 /\allowbreak{} 17 /\allowbreak{} 0}} & \textbf{\texttt{\small 1.000 [0.9362, 1.0000]}} & \textbf{\texttt{\small 38.6\% }$\to$\texttt{\small  15.9\%}} & \textbf{\texttt{\small 83\% }$\to$\texttt{\small  93\%}} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Standard \texttt{\small OM MAE}, \texttt{\small OM Bias}, and \texttt{\small Cost(5)} in Table 8a derive from the identical prediction and satisfy $\text{Cost}(5) = 3\cdot\text{OM MAE} - 2\cdot\text{OM Bias}$ identically; Table 8b reports both Stage 6.2 unified \texttt{\small G3} and historical Stage 4 binary confusion matrices [under Stage 6.2, switching to 83.3\% reaches \texttt{\small 100\%} recall for all three rows while pushing alert rates to \texttt{\small 95\%}--\texttt{\small 100\%}].}\end{minipage}
+\end{table}
+\textbf{Finding}: Switching to the 83.3\% quantile on the identical distribution consistently cuts \texttt{\small Cost(5)} (\texttt{\small 3.9500 }$\to$\texttt{\small  3.2000}, $-$\texttt{\small 19.0\%} for dual-teacher; \texttt{\small 1.6400 }$\to$\texttt{\small  1.2600} for pure LLM), yet drives alert rates to \textbf{\texttt{\small 93\%}--\texttt{\small 100\%}} and compresses specificity (dual-teacher specificity drops \texttt{\small 6.8\% }$\to$\texttt{\small  0.0\%}, matching the always-positive baseline). Systematic omission under-prediction (\texttt{\small OM Bias = -0.5500})---potentially linked to omission-density differences between proxy training and \texttt{\small RadEvalX}---leaves dual-teacher omission cost far behind original \texttt{\small CREPE} (\texttt{\small 1.6744}) and always-verify (\texttt{\small 1.26}--\texttt{\small 1.33}).
+
+\subsection{Ablation 5: System Execution Efficiency and Concurrency Analysis}
+Figure 7 and Tables 9a--9b separate single-call backend speedup, single-GPU co-resident time breakdown, and multi-client concurrency without multiplying incompatible ratios.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig07_system_efficiency_layers_en.png}
+\caption{Single-Call Verifier Breakdown, Co-Resident Single-GPU Latency, and Multi-Client Concurrency}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Six-Stage Single-Call Verifier Latency Breakdown (\texttt{\small RadEvalX 100}, \texttt{\small MedGemma2:E4B}, Cold Prefix)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{clccl}
+\toprule
+Stage & Primary Change from Previous Stage & Mean Latency (ms) & Step Speedup & Fixed-History Fidelity \& Role \\
+\midrule
+\texttt{\small C0} & Full structured audit output (with free-text explanation) & 2,631.0 & 1.00$\times$ & Original full-output baseline \\
+\texttt{\small C1} & Truncate free-text explanation field & 1,661.9 & 1.58$\times$ & Eliminates narrative decoding \\
+\texttt{\small C2} & Compact conflict subgraph text \& short JSON keys & 1,100.2 & 1.51$\times$ & Reduces input/output tokens \\
+\texttt{\small C3} & Selective category verification (triggered categories only) & 720.4 & 1.53$\times$ & Fewer decoded slots \\
+\texttt{\small C4} & In-process fixed-skeleton token-by-token injection (no GBNF) & 222.2 & 3.24$\times$ & Removes HTTP \& grammar masking \\
+\textbf{\texttt{\small C5}} & \textbf{In-process fixed-skeleton batched injection (\texttt{\small L3})} & \textbf{140.4} & \textbf{\texttt{\small 1.58}$\times$} \emph{(decode \texttt{\small 2.31}$\times$)} & \textbf{Single-factor control: \texttt{\small 350/\allowbreak{}351} (\texttt{\small 99.72\%}) fixed-history match} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Chain ratio $2631.0 / 140.4 = 18.74\times$. \texttt{\small C4 }$\to$\texttt{\small  C5} is a strict single-factor control; on \texttt{\small MIMIC-300} [1,192 slots], \texttt{\small C4 }$\to$\texttt{\small  C5} similarly achieves \texttt{\small 1.57}$\times$ speedup [\texttt{\small 289.7 }$\to$\texttt{\small  184.6 ms}] with \texttt{\small 99.66\%} [\texttt{\small 1188/\allowbreak{}1192}] Top-1 agreement.}\end{minipage}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Single-GPU Multi-Client Concurrency Across 100\%, Primary \texttt{\small 4.33\%} Unified \texttt{\small G3}, and High-Accept \texttt{\small 0.33\%} Regimes}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Workload \& Execution Regime & Clients \texttt{\small np} & Measured \texttt{\small Q\_\allowbreak{}reports} & Actual \texttt{\small Q\_\allowbreak{}LLM} & Mean Latency (ms) & \texttt{\small P50 /\allowbreak{} P95 /\allowbreak{} P99} (ms) & Peak VRAM \\
+\midrule
+\textbf{100\%-Call Native Always-Verify} \emph{(2 Workers)} & \texttt{\small 1} & \textbf{\texttt{\small 7.10 pairs/\allowbreak{}s}} & \texttt{\small 7.10 calls/\allowbreak{}s} & \texttt{\small 140.7} & \texttt{\small 136.9 /\allowbreak{} 165.5 /\allowbreak{} 205.7} & \texttt{\small 9,457 MiB} \\
+\emph{(Warm Prefix, \texttt{\small MIMIC-120}, 100\% call rate)} & \texttt{\small 2} & \texttt{\small 6.93 pairs/\allowbreak{}s} & \texttt{\small 6.93 calls/\allowbreak{}s} & \texttt{\small 288.5} & \texttt{\small 285.8 /\allowbreak{} 343.8 /\allowbreak{} 420.0} & \texttt{\small 9,457 MiB} \\
+ & \texttt{\small 4} & \texttt{\small 6.60 pairs/\allowbreak{}s} & \texttt{\small 6.60 calls/\allowbreak{}s} & \texttt{\small 600.4} & \texttt{\small 298.1 /\allowbreak{} 398.4 /\allowbreak{} 14,788.8} & \texttt{\small 9,457 MiB} \\
+ & \texttt{\small 8} & \texttt{\small 6.40 pairs/\allowbreak{}s} & \texttt{\small 6.40 calls/\allowbreak{}s} & \texttt{\small 1,218.1} & \texttt{\small 307.1 /\allowbreak{} 1,343.0 /\allowbreak{} 18,678.7} & \texttt{\small 9,457 MiB} \\
+\textbf{Primary-Op Unified \texttt{\small G3} Cascade} \emph{(Stage 6 Serialized GPU Lock)} & \texttt{\small 1} & \textbf{\texttt{\small 76.38 pairs/\allowbreak{}s}} & \texttt{\small 3.31 calls/\allowbreak{}s} & \texttt{\small 13.08} & \texttt{\small 4.78 /\allowbreak{} 7.15 /\allowbreak{} 212.65} & \texttt{\small 7,603 MiB}* \\
+\emph{(First 300 of \texttt{\small locked\_\allowbreak{}test}, \texttt{\small 13/\allowbreak{}300 = 4.33\%} escalated)} & \texttt{\small 2} & \texttt{\small 73.79 pairs/\allowbreak{}s} & \texttt{\small 3.20 calls/\allowbreak{}s} & \texttt{\small 27.06} & \texttt{\small 4.95 /\allowbreak{} 8.91 /\allowbreak{} 214.98} & \texttt{\small 7,603 MiB}* \\
+ & \texttt{\small 4} & \texttt{\small 75.34 pairs/\allowbreak{}s} & \texttt{\small 3.26 calls/\allowbreak{}s} & \texttt{\small 52.91} & \texttt{\small 4.88 /\allowbreak{} 161.72 /\allowbreak{} 283.81} & \texttt{\small 7,603 MiB}* \\
+ & \texttt{\small 8} & \texttt{\small 76.12 pairs/\allowbreak{}s} & \texttt{\small 3.30 calls/\allowbreak{}s} & \texttt{\small 104.33} & \texttt{\small 4.97 /\allowbreak{} 171.16 /\allowbreak{} 3,920.12} & \texttt{\small 7,603 MiB}* \\
+\textbf{High-Accept Historical Cascade} \emph{(2 Workers)} & \texttt{\small 1} & \textbf{\texttt{\small 178.25 pairs/\allowbreak{}s}} & \texttt{\small 0.59 calls/\allowbreak{}s} & \texttt{\small 5.60} & \texttt{\small 4.70 /\allowbreak{} 5.83 /\allowbreak{} 6.34} & \texttt{\small 11,749 MiB} \\
+\emph{(Lazy Graph, \texttt{\small MIMIC-300}, 0.33\% call rate)} & \texttt{\small 2} & \texttt{\small 168.10 pairs/\allowbreak{}s} & \texttt{\small 0.56 calls/\allowbreak{}s} & \texttt{\small 11.87} & \texttt{\small 4.75 /\allowbreak{} 12.78 /\allowbreak{} 22.86} & \texttt{\small 11,749 MiB} \\
+ & \texttt{\small 4} & \texttt{\small 170.46 pairs/\allowbreak{}s} & \texttt{\small 0.57 calls/\allowbreak{}s} & \texttt{\small 23.32} & \texttt{\small 4.83 /\allowbreak{} 17.92 /\allowbreak{} 337.67} & \texttt{\small 11,749 MiB} \\
+ & \texttt{\small 8} & \texttt{\small 166.67 pairs/\allowbreak{}s} & \texttt{\small 0.56 calls/\allowbreak{}s} & \texttt{\small 47.26} & \texttt{\small 5.03 /\allowbreak{} 21.55 /\allowbreak{} 1,754.26} & \texttt{\small 11,749 MiB} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: The three regimes span 100\%, primary 4.33\%, and 0.33\% escalation loads and are evaluated internally across \texttt{\small np = 1/\allowbreak{}2/\allowbreak{}4/\allowbreak{}8}; \textbackslash\{\}*primary-op concurrency is a single-mutex multithreaded contention benchmark in one resident process [timing starts when a worker acquires a task; VRAM carries the resident single-stream value \texttt{\small 7,603 MiB}] and is not a full open-arrival queueing server; legacy HTTP GBNF 8-way ceiling was \texttt{\small 4.50 pairs/\allowbreak{}s}.}\end{minipage}
+\end{table}
+\textbf{Efficiency \& Tail-Latency Attribution}: Under 100\% call rate, the single-V100 two-worker workload peaks at \texttt{\small 7.10 pairs/\allowbreak{}s} (\texttt{\small np=1}) and declines to \texttt{\small 6.40 pairs/\allowbreak{}s} (\texttt{\small np=8}, \texttt{\small P99 18.7 s}). At the \textbf{primary \texttt{\small 4.33\%} unified \texttt{\small G3} operating point}, throughput holds steady at \texttt{\small 73.8}--\texttt{\small 76.4 pairs/\allowbreak{}s} with \texttt{\small P50} anchored at \texttt{\small 4.78}--\texttt{\small 4.97 ms}, while serialized single-GPU locking produces head-of-line blocking at \texttt{\small np=4/\allowbreak{}8} (\texttt{\small P95 161.7}--\texttt{\small 171.2 ms}, \texttt{\small P99 3.92 s} at \texttt{\small np=8}), indicating that production deployments should decouple drafter and verifier onto separate GPUs or asynchronous queues. On the full 1,200-case single-stream unified \texttt{\small G3} queue at the exact 45-escalation operating point, mean latency (\texttt{\small 10.77 ms}) decomposes into \texttt{\small 4.90 ms} drafter + \texttt{\small 0.73 ms} amortized graph + \texttt{\small 0.19 ms} amortized A0 anchor + \texttt{\small 4.94 ms} amortized LLM \& decode (\texttt{\small P50 4.73 ms}, \texttt{\small P95 6.19 ms}, \texttt{\small P99 164.20 ms}; same-session Stage 6 46-esc baseline \texttt{\small 12.32 ms}, \texttt{\small P50/\allowbreak{}95/\allowbreak{}99 = 4.91 /\allowbreak{} 6.92 /\allowbreak{} 201.32 ms}; Figure 7(b2) and Appendix Figure A3a).
+
+\subsection{Ablation 6: KG Mechanism Dissection, 2$\times$2 Factorial, Zero-LLM Intrinsic Audit, and Category Selection}
+To dissect \textbf{algorithmic component roles, prior-interaction effects, and intrinsic zero-LLM graph quality}, Table 10a presents the capacity-parity (\texttt{\small [:6]} conflict cap; empty-side branch fixed and verified to affect \texttt{\small 0} pairs in both splits) 6-arm KG mechanism ablation (reporting both 6-class \texttt{\small Macro-AP} and 4-class non-rare \texttt{\small AP4} excluding sparse \texttt{\small LOC/\allowbreak{}SEV}), the \texttt{\small Graph \{G0, G3\} }$\times$\texttt{\small  Prior \{NoPrior, WithA0Prior\}} 2$\times$2 factorial, and direct paired \texttt{\small G0 vs. G3} tests on both full \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} and unified \texttt{\small bs=1} cascades; Table 10b reports \textbf{intrinsic KG-to-error linkage} with zero verifier LLM calls (with per-sample \texttt{\small kg\_\allowbreak{}signals} saved in JSONL); Table 10c summarizes intra-verification category selection (plotted in Appendix Figure A2).
+
+\begin{table}[t]
+\centering
+\caption{Knowledge Graph Mechanism Ablation \& 2$\times$2 Factorial (\texttt{\small MedGemma2:E4B Full6}, Fixed Anchor $\lambda=0.8$, Parity \texttt{\small [:6]}, Stages 5 \& 6.2)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccl}
+\toprule
+Context / Mechanism Variant & \texttt{\small RadEvalX} \texttt{\small MAE} $\downarrow$ & 6-Cat \texttt{\small Macro-AP} $\uparrow$ & 4-Cat Non-Rare \texttt{\small AP4} $\uparrow$ \emph{(excl. \texttt{\small LOC/\allowbreak{}SEV})} & \texttt{\small RadEvalX} \texttt{\small Brier} $\downarrow$ & \texttt{\small OM Cost(5)} \emph{(Std / Q833)} $\downarrow$ & Paired Bootstrap (\texttt{\small Control }$-$\texttt{\small  G3}, \texttt{\small p\_\allowbreak{}boot}) \\
+\midrule
+\textbf{\texttt{\small G1}: Cheap Lexicon + Negation} \emph{(CPU 0.36 ms, NoPrior)} & \texttt{\small 0.3294} & --- & --- & --- & --- & \texttt{\small G1 }$-$\texttt{\small  G3 = +0.0569} (\texttt{\small p=0.0001}, worse) \\
+\textbf{\texttt{\small G0}: No Graph Context} \emph{(2$\times$2 Base, NoPrior)} & \texttt{\small 0.3098} & \texttt{\small 0.6797} & \texttt{\small 0.7196} & \texttt{\small 0.1147} & \texttt{\small 3.126 /\allowbreak{} 1.918} & \texttt{\small G0 }$-$\texttt{\small  G3 = +0.0373} (\texttt{\small [0.0090, 0.0665], p=0.0090}) \\
+\textbf{\texttt{\small G2}: Cheap Sentence Diff} (\texttt{\small difflib} 0.03 ms, NoPrior) & \texttt{\small 0.3084} & --- & --- & --- & --- & \texttt{\small G2 }$-$\texttt{\small  G3 = +0.0359} (\texttt{\small [0.0062, 0.0675], p=0.0152}) \\
+\textbf{\texttt{\small G3a}: Greedy Match} \emph{(Parity \texttt{\small [:6]}, NoPrior)} & \texttt{\small 0.2739} & \texttt{\small 0.7819} & \texttt{\small 0.7353} & \texttt{\small 0.1067} & \texttt{\small 1.468 /\allowbreak{} 1.291} & \texttt{\small G3a }$-$\texttt{\small  G3 = +0.0013} (\texttt{\small p=0.7310}, n.s.) \\
+\textbf{\texttt{\small G3}: Full \texttt{\small RadGraph} + 7-Attr + Hungarian} \emph{(NoPrior)} & \texttt{\small 0.2725} & \textbf{\texttt{\small 0.7830}} & \texttt{\small 0.7370} & \texttt{\small 0.1062} & \texttt{\small 1.468 /\allowbreak{} 1.299} & NoPrior \texttt{\small G3} ref (\texttt{\small LOC/\allowbreak{}SEV} = \texttt{\small +0.1750} AP) \\
+\textbf{\texttt{\small G3b}: Unmatched Pos. Entities Only} \emph{(No 5-dim Attr)} & \textbf{\texttt{\small 0.2531}} & \texttt{\small 0.6100} & \textbf{\texttt{\small 0.7400}} & \textbf{\texttt{\small 0.1013}} & \textbf{\texttt{\small 1.381 /\allowbreak{} 1.120}} & \texttt{\small G3b }$-$\texttt{\small  G3 = }$-$\texttt{\small 0.0195} (\texttt{\small p=0.0074}, lower MAE) \\
+\textbf{2$\times$2 Control: \texttt{\small G0 + A0 Prior Counts}} & \texttt{\small 0.2664} & \texttt{\small 0.5960} & \texttt{\small 0.7939} & \texttt{\small 0.1040} & \texttt{\small 3.046 /\allowbreak{} 1.978} & Improves over NoPrior \texttt{\small G0} by \texttt{\small +0.0434} (\texttt{\small p=0.0002}) \\
+\textbf{2$\times$2 Best: \texttt{\small G3 + A0 Prior Counts}} & \textbf{\texttt{\small 0.2396}} & \textbf{\texttt{\small 0.8290}} & \textbf{\texttt{\small 0.8060}} & \textbf{\texttt{\small 0.0939}} & \texttt{\small 1.586 /\allowbreak{} 1.333} & \texttt{\small G0+A0 }$-$\texttt{\small  G3+A0 = +0.0268} (\texttt{\small p=0.0280}), \texttt{\small AP4 +0.0121} \\
+\textbf{Full Test Always-Verify: \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small n=1,200})} & \texttt{\small G0 0.2094 }$\to$ \textbf{\texttt{\small G3 0.2015}} & \texttt{\small G3 0.6661} & --- & \texttt{\small G3 0.1199} & \texttt{\small 0.844 /\allowbreak{} 0.823} & \texttt{\small G0 }$-$\texttt{\small  G3 = +0.00790} (\texttt{\small p=0.0008}, sig.) \\
+\textbf{Unified \texttt{\small bs=1} E2E Cascade: \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small n=1,200})} & \texttt{\small G0 0.0604} vs \texttt{\small G3 0.0600} & \texttt{\small G3 0.9203} & --- & \texttt{\small G3 0.0338} & \texttt{\small 0.491 /\allowbreak{} 0.401} & \texttt{\small G0 }$-$\texttt{\small  G3 = +0.00042} (\texttt{\small p=0.5614}, n.s.) \\
+\textbf{Cross-Set Control: \texttt{\small MIMIC-300} (\texttt{\small n=300})} & \texttt{\small G0 0.2366 /\allowbreak{} G1 0.2377} & \texttt{\small G2} \textbf{\texttt{\small 0.1980}} & \texttt{\small G3 0.2135} & --- & --- & \texttt{\small G3} beats \texttt{\small G0/\allowbreak{}G1} (\texttt{\small p=0.0001}), trails \texttt{\small G2} (\texttt{\small p=0.0162}) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Paired differences follow \texttt{\small Control MAE }$-$\texttt{\small  G3 MAE} [positive = \texttt{\small G3} lower error]; 2$\times$2 interaction \texttt{\small (G0\_\allowbreak{}NoP }$-$\texttt{\small  G3\_\allowbreak{}NoP) }$-$\texttt{\small  (G0\_\allowbreak{}WithP }$-$\texttt{\small  G3\_\allowbreak{}WithP) = +0.01043} [95\% CI \texttt{\small [-0.01625, +0.03632], p\_\allowbreak{}boot = 0.4428}], showing no significant interaction. On the fixed Stage 5 \texttt{\small esc46} slice \texttt{\small G0 vs. G3} is \texttt{\small 0.06038 vs. 0.06061 (p=0.327)}, and on matched \texttt{\small bs=1} recalibrated cascades \texttt{\small G0 vs. G3} is \texttt{\small 0.06038 vs. 0.05997 (p=0.5614)}, showing that when 96.25\% of reports bypass verification, incremental KG impact on aggregate cascade MAE is not statistically significant.}\end{minipage}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Intrinsic Knowledge Graph Quality \& Clinical Error Linkage Audit (Zero Verifier LLM Calls, Stage 6.1)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Split \& Extraction Stats \emph{(Mean / Pair)} & Raw Symbolic KG Signal $\rightarrow$ Ground-Truth Error & Prev. & Spearman $\rho$ & Intrinsic \texttt{\small AUROC} $\uparrow$ & Intrinsic \texttt{\small AP} $\uparrow$ \emph{(Lift)} \\
+\midrule
+\textbf{\texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small n=1,200})} & Unmatched cand pos + polarity $\rightarrow$ \texttt{\small FP} & \texttt{\small 37.67\%} & \textbf{\texttt{\small 0.5504}} & \textbf{\texttt{\small 0.8077}} & \textbf{\texttt{\small 0.6726}} \emph{(1.79$\times$)} \\
+Assertions \texttt{\small 9.18 /\allowbreak{} 9.99} & Unmatched ref pos + polarity $\rightarrow$ \texttt{\small OM} & \texttt{\small 25.17\%} & \textbf{\texttt{\small 0.4653}} & \textbf{\texttt{\small 0.7605}} & \textbf{\texttt{\small 0.5411}} \emph{(2.15$\times$)} \\
+Anatomy-linked \texttt{\small 69.31\%} & Laterality/anatomy edges $\rightarrow$ \texttt{\small LOC} & \texttt{\small 13.08\%} & \textbf{\texttt{\small 0.4319}} & \textbf{\texttt{\small 0.7692}} & \textbf{\texttt{\small 0.3858}} \emph{(2.95$\times$)} \\
+Unmatched pos \texttt{\small 0.49 /\allowbreak{} 1.09} & Severity conflict edges $\rightarrow$ \texttt{\small SEV} & \texttt{\small 7.58\%} & \textbf{\texttt{\small 0.7234}} & \textbf{\texttt{\small 0.7997}} & \textbf{\texttt{\small 0.5896}} \emph{(7.78$\times$)} \\
+Total signals \texttt{\small 2.11} & Total graph conflict signals $\rightarrow$ Total errors & \texttt{\small 75.00\%} & \textbf{\texttt{\small 0.6240}} & \textbf{\texttt{\small 0.8961}} & \textbf{\texttt{\small 0.9491}} \emph{(1.27$\times$)} \\
+\textbf{\texttt{\small RadEvalX 100} (\texttt{\small n=100})} & Unmatched cand pos + polarity $\rightarrow$ \texttt{\small FP} & \texttt{\small 33.00\%} & \texttt{\small 0.2741} & \texttt{\small 0.6608} & \texttt{\small 0.4441} \emph{(1.35$\times$)} \\
+Assertions \texttt{\small 5.98 /\allowbreak{} 5.17} & Unmatched ref pos + polarity $\rightarrow$ \texttt{\small OM} & \texttt{\small 78.00\%} & \textbf{\texttt{\small 0.7452}} & \textbf{\texttt{\small 0.8899}} & \textbf{\texttt{\small 0.9515}} \emph{(1.22$\times$)} \\
+Anatomy-linked \texttt{\small 71.15\%} & Laterality/anatomy edges $\rightarrow$ \texttt{\small LOC} \emph{(2 pos)} & \texttt{\small 2.00\%} & \texttt{\small 0.3001} & \texttt{\small 0.9898*} & \texttt{\small 0.5000*} \emph{(25.0$\times$)} \\
+Unmatched pos \texttt{\small 2.66 /\allowbreak{} 1.80} & Severity conflict edges $\rightarrow$ \texttt{\small SEV} \emph{(1 pos)} & \texttt{\small 1.00\%} & \texttt{\small 0.5715} & \texttt{\small 0.9899*} & \texttt{\small 0.3333*} \emph{(33.3$\times$)} \\
+Total signals \texttt{\small 4.94} & Total graph conflict signals $\rightarrow$ Total errors & \texttt{\small 90.00\%} & \textbf{\texttt{\small 0.7173}} & \textbf{\texttt{\small 0.9261}} & \textbf{\texttt{\small 0.9873}} \emph{(1.10$\times$)} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Evaluates raw symbolic conflict counts produced by \texttt{\small RadGraph} neural entity--relation extraction + 7-attribute rule merging + Hungarian alignment with zero verifier LLM calls; \texttt{\small *} flags sparse \texttt{\small RadEvalX} \texttt{\small LOC (n=2)} and \texttt{\small SEV (n=1)} where high AUROC reflects exact hits on 1--2 cases without large-sample extrapolation. Earlier 6-arm ablations confirm conflict text injection drives graph gains [\texttt{\small B1}$\to$\texttt{\small B4}: \texttt{\small MIMIC-300 +0.0172, p=0.0001}], whereas graph-only category gating adds no significant gain [\texttt{\small B4}$\to$\texttt{\small B5: p=0.770}].}\end{minipage}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{All-Six-Category (\texttt{\small Full6}) vs. Rule Gate (\texttt{\small E3a}) and Learned Gate (\texttt{\small NativeL5}) Across Six Pairs (Stage 0 Audit)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccc}
+\toprule
+Verifier Backbone & Dataset & All-6 \texttt{\small Full6} \texttt{\small MAE} $\downarrow$ & Rule Gate \texttt{\small E3a} \texttt{\small MAE} $\downarrow$ & Diff (\texttt{\small E3a }$-$\texttt{\small  Full6}) & Learned Gate \texttt{\small NativeL5} $\downarrow$ \emph{(Hist. Protocol)} \\
+\midrule
+\texttt{\small MedGemma2:E4B} & \texttt{\small RadEvalX 100} & \textbf{0.23826} & 0.24705 & \texttt{\small +0.00879} & 0.25923 \\
+\texttt{\small Gemma4:E4B} & \texttt{\small RadEvalX 100} & 0.26923 & \textbf{0.25297} & \textbf{\texttt{\small -0.01626}} \emph{(sole gain)} & 0.26680 \\
+\texttt{\small Ministral-3:14B} & \texttt{\small RadEvalX 100} & \textbf{0.28326} & 0.28888 & \texttt{\small +0.00562} & \textbf{0.27765} \\
+\texttt{\small MedGemma2:E4B} & \texttt{\small MIMIC-300} & 0.22776 & 0.23424 & \texttt{\small +0.00648} & \textbf{0.22577} \\
+\texttt{\small Gemma4:E4B} & \texttt{\small MIMIC-300} & \textbf{0.21105} & 0.21753 & \texttt{\small +0.00648} & 0.21934 \\
+\texttt{\small Ministral-3:14B} & \texttt{\small MIMIC-300} & \textbf{0.22194} & 0.22698 & \texttt{\small +0.00504} & 0.24385 \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: \texttt{\small Full6} and \texttt{\small E3a} correspond to Stage 0 \texttt{\small Full6\_\allowbreak{}L3\_\allowbreak{}D1\_\allowbreak{}Cold} and \texttt{\small D1\_\allowbreak{}Dual\_\allowbreak{}Cold}; \texttt{\small NativeL5} is \texttt{\small NativeL5\_\allowbreak{}g030\_\allowbreak{}Cold}.}\end{minipage}
+\end{table}
+\textbf{Takeaway}: (1) \textbf{Scoped Attribution of Unmatched Entities vs. Attribute Conflict Edges (with Non-Rare AP Sensitivity)}: Under unified empty-side schemas and capacity parity (\texttt{\small [:6]}), Table 10a shows: (a) \textbf{Unmatched positive entities drive count-MAE and omission reduction}---\texttt{\small G3b} lowers \texttt{\small RadEvalX} MAE from \texttt{\small G0 (0.3098)} to \textbf{\texttt{\small 0.2531} (\texttt{\small p = 0.0002})} and cuts \texttt{\small OM Cost(5)} to \texttt{\small 1.381 /\allowbreak{} 1.120}; (b) \textbf{Narrowed attribution for \texttt{\small G3b }$\to$\texttt{\small  G3} \texttt{\small Macro-AP} lift}: the \texttt{\small +0.1730} 6-class \texttt{\small Macro-AP} jump (\texttt{\small 0.6100 }$\to$\texttt{\small  0.7830}) comes almost entirely from sparse \texttt{\small LOC (n=2, 0.20 }$\to$\texttt{\small  0.75)} and \texttt{\small SEV (n=1, 0.50 }$\to$\texttt{\small  1.00)} (combined \texttt{\small +0.1750}), while the 4 non-rare classes move \texttt{\small 0.7400 }$\to$\texttt{\small  0.7370} (with count MAE \texttt{\small +0.0195} higher, \texttt{\small p = 0.0074}). Thus attribute conflict edges provide targeted rare-class location/severity signals rather than uniform 4-class AP superiority; paired with A0 prior, \texttt{\small G3 + A0} achieves the best MAE (\texttt{\small 0.2396}), \texttt{\small Brier} (\texttt{\small 0.0939}), and 4-class non-rare \texttt{\small AP4} (\texttt{\small 0.8060} vs. \texttt{\small G0+A0 0.7939}, \texttt{\small p = 0.0280}); (c) \textbf{Hungarian vs. greedy matching under parity \texttt{\small [:6]} shows no significant difference on short reports} (\texttt{\small +0.0013, p = 0.7310}). (2) \textbf{Intrinsic Validity \& Regime Boundary}: Table 10b confirms strong zero-verifier-LLM alignment on \texttt{\small RadEvalX} (\texttt{\small OM }$\rho$\texttt{\small  = 0.7452, AUROC = 0.8899, AP = 0.9515}; total \texttt{\small AUROC = 0.9261}) and across all five \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} targets (\texttt{\small AUROC 0.76}--\texttt{\small 0.90}). Full-dataset \texttt{\small G3} beats \texttt{\small G0} (\texttt{\small p = 0.0008}), whereas at the 96\%-accept cascade level \texttt{\small G0 vs. G3} is non-significant (\texttt{\small p = 0.5614}), and synthetic sentence-edit \texttt{\small MIMIC-300} favors cheap sentence diff \texttt{\small G2} (\texttt{\small 0.1980, p = 0.0162}). Table 10c confirms \texttt{\small Full6} beats \texttt{\small E3a} on 5/6 pairs.
+
+\section{Reference-Free Frontal CXR Multimodal Extension (RQ3)}
+Figure 8 and Tables 11a--11b evaluate visual evidence gains, image-pairing dependency, and zero-shot VLM verifier boundaries without reference reports.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig08_multimodal_cxr_en.png}
+\caption{Reference-Free Frontal CXR Extension --- Overall Detection, Visual Gain \& Shuffle Control, and Zero-Shot 4B VLM Boundary}
+\end{figure}
+\subsection{Overall Detection and Per-Category Visual Gain}
+\begin{table}[t]
+\centering
+\caption{Reference-Free Frontal CXR Drafter Comparison (Frozen Locked Test, 1,000 Unseen Patients)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Model (Reference-Free Inference) & Overall \texttt{\small AP} $\uparrow$ & Overall \texttt{\small AUROC} $\uparrow$ & Overall \texttt{\small F1@0.5} $\uparrow$ & 4-Cat \texttt{\small Macro-AP} (\texttt{\small FP /\allowbreak{} OM /\allowbreak{} LOC /\allowbreak{} SEV}) & Prior \texttt{\small Unknown AUROC} & Component Latency \\
+\midrule
+Image-Only (\texttt{\small BiomedCLIP} 15k) & 0.6117 & 0.5235 & 0.7500 & \texttt{\small 0.2423} (\texttt{\small 0.559 /\allowbreak{} 0.325 /\allowbreak{} 0.060 /\allowbreak{} 0.026}) & 0.7334 & \texttt{\small 6.40 ms} \\
+Text-Only (\texttt{\small BiomedBERT} 15k) & 0.8735 & 0.8046 & 0.7723 & \texttt{\small 0.6322} (\texttt{\small 0.777 /\allowbreak{} 0.403 /\allowbreak{} 0.690 /\allowbreak{} 0.659}) & 0.9230 & \texttt{\small 3.86 ms} \\
+Generic Vision Fusion (\texttt{\small ConvNeXt-384} 15k) & 0.8777 & 0.8094 & 0.7631 & \texttt{\small 0.5805} (\texttt{\small 0.785 /\allowbreak{} 0.498 /\allowbreak{} 0.690 /\allowbreak{} 0.349}) & 0.9420 & \texttt{\small 10.49 ms} \\
+\textbf{Medical Vision Fusion (\texttt{\small BiomedCLIP} 15k)} & \textbf{\texttt{\small 0.8911}} & \textbf{\texttt{\small 0.8290}} & \textbf{\texttt{\small 0.7841}} & \textbf{\texttt{\small 0.6386} (\texttt{\small 0.817 /\allowbreak{} 0.544 /\allowbreak{} 0.668 /\allowbreak{} 0.525})} & \textbf{\texttt{\small 0.9478}} & \textbf{\texttt{\small 10.56 ms}} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Overall metrics evaluate binary detection of any observable error; 4-category Macro-AP averages per-category AP across \texttt{\small FP}, \texttt{\small OM}, \texttt{\small LOC}, and \texttt{\small SEV}.}\end{minipage}
+\end{table}
+\textbf{Combined-System Comparison}: On 1,000 frozen patients (60\% positive; uninformative constant \texttt{\small AP = 0.600}, \texttt{\small AUROC = 0.500}, always-positive \texttt{\small F1 = 0.7500}), 15k medical vision--text fusion improves overall \texttt{\small AP} by \texttt{\small +0.0175} over text-only (95\% CI \texttt{\small [+0.0064, +0.0297], p\_\allowbreak{}boot = 0.0020}), lifting \texttt{\small AUROC} to \texttt{\small 0.8290} and \texttt{\small F1@0.5} to \texttt{\small 0.7841}. Crucially, Figure 8b shows strong category divergence: visual fusion delivers large gains on \textbf{omission \texttt{\small OM AP} (\texttt{\small +14.04} pts}, \texttt{\small [+0.0802, +0.1914], p = 0.0002}) and \textbf{false prediction \texttt{\small FP AP} (\texttt{\small +4.04} pts}, \texttt{\small [+0.0202, +0.0605], p = 0.0002}), while \textbf{trailing text-only on \texttt{\small LOC} ($-$\texttt{\small 0.0211}) and \texttt{\small SEV} ($-$\texttt{\small 0.1342})}. Although \texttt{\small BiomedCLIP-224} outperforms \texttt{\small ConvNeXt-384} overall, they differ in pretraining corpus, architecture, and resolution simultaneously, precluding isolation of pretraining alone; moreover, image-only \texttt{\small F1@0.5 (0.7500)} matches the always-positive baseline, text-only attains \texttt{\small 0.897} AUROC on minimal counterfactuals, and \texttt{\small Unknown AUROC = 0.9478} mainly reflects lexical temporal cues.
+
+\subsection{Strict Image-Shuffle Input Dependency Control}
+\emph{Question}: Does the trained fusion drafter truly rely on matched test radiographs? \emph{Controls}: Identical trained 15k \texttt{\small BiomedCLIP} fusion weights, candidate reports, and labels. \emph{Intervention}: Randomly permuting radiographs across test patients. \emph{Result}: Overall \texttt{\small AP} drops by $\Delta_{\text{shuffle}} = +0.0365$ (\texttt{\small 0.8911 }$\to$\texttt{\small  0.8546}, 95\% CI \texttt{\small [+0.0243, +0.0498], p\_\allowbreak{}boot = 0.0002}), \texttt{\small OM AP} plunges \texttt{\small 0.1442} (\texttt{\small 0.5436 }$\to$\texttt{\small  0.3993}, $p=0.0002$), random mismatch \texttt{\small AUROC} drops \texttt{\small 0.1554} ($p=0.0002$), and same-view hard mismatch \texttt{\small AUROC} drops \texttt{\small 0.0572} (\texttt{\small 0.6526 }$\to$\texttt{\small  0.5954}, $p=0.0344$). Across \texttt{\small 2k }$\to$\texttt{\small  5k }$\to$\texttt{\small  15k} training studies, matched \texttt{\small AP} rises \texttt{\small 0.7890 }$\to$\texttt{\small  0.8369 }$\to$\texttt{\small  0.8911} and shuffle drop grows \texttt{\small 0.0089 }$\to$\texttt{\small  0.0087 }$\to$\texttt{\small  0.0365}. \emph{Scope}: Because shuffled \texttt{\small AP} (\texttt{\small 0.8546}) falls below text-only (\texttt{\small 0.8735}), \texttt{\small 0.0365} combines helpful visual signal and mismatched-image interference; with three scale points and one seed, we report stronger visual grounding at larger scale without claiming a sharp phase transition.
+
+\subsection{Zero-Shot Multimodal Verifier Boundary}
+\begin{table}[t]
+\centering
+\caption{Fine-Tuned Fusion Drafter vs. Zero-Shot 4B VLMs on Stratified Development Slice (\texttt{\small dev\_\allowbreak{}120}, 120 Cases)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcclcccc}
+\toprule
+Model / Strategy (Same 120-Case Dev Slice) & Valid JSON & Latency (ms) & Latency Source & Overall \texttt{\small AP} $\uparrow$ & Overall \texttt{\small AUROC} $\uparrow$ & Overall \texttt{\small F1@0.5} $\uparrow$ & Peak VRAM \\
+\midrule
+\texttt{\small MedGemma2:E4B} Zero-Shot VLM (GBNF) & \texttt{\small 100.0\%} & \texttt{\small 429.48} & Live Measured & \texttt{\small 0.7306} & \texttt{\small 0.5813} & \texttt{\small 0.2222} & \texttt{\small 5.06 GiB} \emph{(5,179 MiB)} \\
+\texttt{\small Gemma4:E4B} Zero-Shot VLM (GBNF) & \texttt{\small 100.0\%} & \texttt{\small 441.13} & Live Measured & \texttt{\small 0.7337} & \texttt{\small 0.6112} & \texttt{\small 0.2609} & \texttt{\small 4.91 GiB} \emph{(5,031 MiB)} \\
+\textbf{15k Medical Vision Fusion Drafter} & --- & \textbf{\texttt{\small 10.56}} & Component Timing & \texttt{\small 0.9046} & \texttt{\small 0.8067} & \textbf{\texttt{\small 0.7895}} & --- \\
+50\%-Accept Soft Ensemble (+ \texttt{\small MedGemma2} VLM) & --- & \texttt{\small 225.30} & Expected Estimate & \textbf{\texttt{\small 0.9067}} & \textbf{\texttt{\small 0.8139}} & \texttt{\small 0.6400} & --- \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Restricted strictly to the 120-case stratified dev slice, separate from Table 11a's 1,000-case frozen test set. Soft-ensemble latency is linearly estimated by call rate; full 0\%--100\% sweep appears in Appendix Figure A3b.}\end{minipage}
+\end{table}
+\textbf{Boundary Conclusion}: On this stratified 120-case slice (\texttt{\small 80} positives / \texttt{\small 40} negatives; constant \texttt{\small AP = 0.6667}, always-positive \texttt{\small F1 = 0.8000}), both zero-shot 4B VLMs achieve \texttt{\small 100\%} valid JSON yet emit only \textbf{\texttt{\small 10/\allowbreak{}120}} (\texttt{\small TP=10, FP=0, FN=70}) and \textbf{\texttt{\small 12/\allowbreak{}120}} (\texttt{\small TP=12, FP=0, FN=68}) positive predictions at threshold \texttt{\small 0.5}, displaying severe low recall (\texttt{\small AP 0.731}--\texttt{\small 0.734, F1 0.222}--\texttt{\small 0.261}). Soft ensembling escalates cases with smallest $|p_{\text{draft}} - 0.5|$, averaging probabilities equally ($0.5\,p_{\text{draft}} + 0.5\,p_{\text{VLM}}$) at threshold \texttt{\small 0.5}: a 50\% ensemble raises \texttt{\small AP} by only \texttt{\small +0.0021} while dropping fixed-threshold \texttt{\small F1} by $-$\texttt{\small 0.1495} (and even the fine-tuned drafter's \texttt{\small F1 = 0.7895} trails the \texttt{\small 0.8000} always-positive baseline on this slice, underscoring that ranking and fixed-threshold classification must be evaluated separately). Under the current 120-case dev slice, two zero-shot 4B VLMs, fixed prompts, and current escalation/soft-ensemble strategy, \textbf{no stable, cost-effective multimodal verification gain is observed} (targeted VLM adaptation or specialized subset routing remains for future work).
+
+\section{Discussion, Limitations, and Data Governance}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Operating Conditions for Task-Level Macro-Speculation}: Across text and vision, three empirical boundaries emerge: (a) large-scale distributional supervision and dual-teacher KD substantially elevate lightweight drafters; (b) in-distribution, selective escalation yields conditional improvement across 45 escalated locked-test cases, whereas low-escalation (\texttt{\small MIMIC-300}, 5 cases) or weak-verifier (zero-shot 4B VLM) regimes produce no positive net gain; (c) under severe clinical annotation shifts (\texttt{\small RadEvalX}), large-model verifiers regain superiority and frozen proxy CRC thresholds fail.
+\item \textbf{Clinical Omission Risk and Alert Fatigue}: On \texttt{\small RadEvalX}, report-level alert rates reach \texttt{\small 83\%}--\texttt{\small 99\%} under standard counts (\texttt{\small 93\%}--\texttt{\small 100\%} under the 83.3\% quantile) with low specificity (\texttt{\small 2.3\%}--\texttt{\small 38.6\%}), establishing report-level presence recall rather than event-level zero miss. Clinical deployment requires dedicated recalibration on an independent clinical cohort containing sufficient positive and negative cases to jointly bound recall and specificity.
+\item \textbf{Data Governance and External Validity}: (a) All large-scale MIMIC proxy experiments rely on a public third-party Kaggle derivative whose redistribution provenance and alignment with official PhysioNet releases remain unverified; until authorized access is completed, all MIMIC results represent exploratory technical analysis rather than clinical validation; (b) \texttt{\small RadEvalX 100} participated in earlier model screening and contains sparse \texttt{\small LOC=2, SEV=1} positives; (c) proxy labels in the reference-free frontal CXR task lack independent radiologist adjudication and omit lateral views present in \texttt{\small 75.7\%} of exams.
+\end{enumerate}
+\section{Conclusion and Future Work}
+Anchored on \textbf{Task-Level Macro-Speculative Verification (\texttt{\small Draft}--\texttt{\small Gate}--\texttt{\small Sparse}--\texttt{\small Verify})}, this work integrates distributional drafting, unconfounded distillation, tie-safe finite-sample CRC gating, on-demand assertion-conflict graphs, native batched template verification, and reference-free frontal CXR evaluation on a single V100-16GB GPU. Three conclusions summarize our findings:
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item Under \textbf{one unified \texttt{\small bs=1} executable \texttt{\small G3} end-to-end protocol}, selective verification (\texttt{\small 3.75\%} escalation, \texttt{\small 45} cases) significantly reduces count \texttt{\small MAE} over standalone drafting (\texttt{\small 0.0635 }$\to$\texttt{\small  0.0600, p\_\allowbreak{}boot = 0.0070, p\_\allowbreak{}holm = 0.0070}; \texttt{\small Micro-F1 0.8805 }$\to$\texttt{\small  0.8909, Brier 0.0363 }$\to$\texttt{\small  0.0338}; deduplicated/denoised \texttt{\small n = 1,167, p = 0.0102}) on 1,200 unseen patients, beats same-budget naive uncertainty gates (\texttt{\small p\_\allowbreak{}boot = 0.0001, p\_\allowbreak{}holm = 0.0004}) and 1,000-draw random escalation (\texttt{\small 100\%} win rate, \texttt{\small p\_\allowbreak{}mc = 0.001}), and keeps positive excess loss (\texttt{\small 0.0066}) below \texttt{\small 0.015}, while stratified analysis shows gains concentrate on unseen lexical \texttt{\small Bank B} zero-error false-alarm suppression (\texttt{\small +0.0385}) and single-error correction rather than multi-error mixtures;
+\item Across \textbf{100\% of all three full queues} live on a single V100, the unified \texttt{\small G3} cascade at the exact 45-escalation operating point cuts locked-test mean latency from \texttt{\small 185.42 ms} to \texttt{\small 10.77 ms} (\texttt{\small 5.39 }$\to$\texttt{\small  92.77 pairs/\allowbreak{}s}, \textbf{\texttt{\small 17.21}$\times$}, \texttt{\small 7,217 MiB} peak VRAM; conservative same-session Stage 6 46-esc baseline \texttt{\small 12.32 ms /\allowbreak{} 81.11 pairs/\allowbreak{}s /\allowbreak{} 15.04}$\times$; isolated standalone draft \texttt{\small 4.66 ms /\allowbreak{} 214.19 pairs/\allowbreak{}s /\allowbreak{} 1,313 MiB}), with exact full-queue speedups of \textbf{\texttt{\small 23.23}$\times$} on \texttt{\small MIMIC-300} and \textbf{\texttt{\small 4.04}$\times$} on \texttt{\small RadEvalX 100}, sustaining \texttt{\small 73.8}--\texttt{\small 76.4 pairs/\allowbreak{}s} under primary \texttt{\small 4.33\%} single-lock concurrency;
+\item Assertion-conflict knowledge graphs align strongly with clinical omissions (\texttt{\small RadEvalX AUROC = 0.890}) and total errors (\texttt{\small 0.926}) with zero verifier LLM calls and yield statistically significant gains on full \texttt{\small locked\_\allowbreak{}test\_\allowbreak{}1200} (\texttt{\small p = 0.0008}) and real radiologist \texttt{\small RadEvalX 100} (without prior \texttt{\small p = 0.0090}; with prior \texttt{\small p = 0.0280}), with unmatched positive entities driving count-MAE reduction and attribute-edge lifts concentrated on rare classes and \texttt{\small G3+A0} (\texttt{\small AP4 = 0.8060}) while 96.25\%-accept cascade \texttt{\small G0 vs. G3} is non-significant (\texttt{\small p = 0.5614}); distribution shifts, asymmetric omission costs, and reference-free visual evidence alter relative advantages and require target-regime verification.
+\end{enumerate}
+Future priorities include (1) official PhysioNet-authorized \texttt{\small MIMIC-CXR} and \texttt{\small ReXVal} blind clinical validation, (2) online OOD detection, adaptive risk recalibration, and LoRA fine-tuning of multimodal VLM verifiers on hard escalated cases, and (3) multi-view (frontal + lateral) and longitudinal radiograph verification covering prior comparisons natively.
+
+
+\begin{thebibliography}{19}
+\bibitem{ref1} F. Yu, M. Endo, R. Krishnan, et al., "Evaluating progress in automatic chest X-ray radiology report generation (ReXVal)," \emph{Patterns}, vol. 4, no. 9, 2023.
+\bibitem{ref2} J. Xu, et al., "RadEval: A unified framework for radiology text evaluation," \emph{arXiv:2509.18030}, 2025.
+\bibitem{ref3} G. Cho, et al., "CREPE: Category-level radiology error prediction with BiomedBERT," \emph{HuggingFace Hub: gihuncho/crepe-biomedbert}, 2025.
+\bibitem{ref4} Y. Leviathan, M. Kalman, and Y. Matias, "Fast inference from transformers via speculative decoding," in \emph{Proc. ICML}, PMLR vol. 202, pp. 19274--19286, 2023.
+\bibitem{ref5} S. Jain, A. Agrawal, A. Saporta, et al., "RadGraph: Extracting clinical entities and relations from radiology reports," in \emph{Proc. NeurIPS Datasets and Benchmarks}, 2021.
+\bibitem{ref6} Google Health AI Developer Foundations, "MedGemma 2 Technical Model Card," 2026.
+\bibitem{ref7} D. Demner-Fushman, M. D. Kohli, M. B. Rosenman, et al., "Preparing a collection of radiology examinations for distribution and retrieval (IU-Xray)," \emph{JAMIA}, vol. 23, no. 2, pp. 304--310, 2016.
+\bibitem{ref8} S. Zhang, Y. Xu, N. Usuyama, et al., "A multimodal biomedical foundation model trained from fifteen million image--text pairs (BiomedCLIP)," \emph{NEJM AI}, 2025.
+\bibitem{ref9} Google Health AI Developer Foundations, "MedSigLIP Model Card," 2025.
+\bibitem{ref10} Y. Geifman and R. El-Yaniv, "Selective classification for deep neural networks," in \emph{Proc. NeurIPS}, 2017.
+\bibitem{ref11} H. Mozannar and D. Sontag, "Consistent estimators for learning to defer to an expert," in \emph{Proc. ICML}, 2020.
+\bibitem{ref12} N. Gupta, H. Narasimhan, W. Jitkrittum, et al., "Language model cascades: Token-level uncertainty and beyond," in \emph{Proc. ICLR}, 2024.
+\bibitem{ref13} A. N. Angelopoulos, S. Bates, A. Fisch, L. Lei, and T. Schuster, "Conformal risk control," in \emph{Proc. ICLR}, 2024.
+\bibitem{ref14} A. N. Angelopoulos, S. Bates, E. J. Cand\`{e}s, M. I. Jordan, and L. Lei, "Learn then test: Calibrating predictive algorithms to achieve risk control," \emph{Journal of the American Statistical Association}, 2025.
+\bibitem{ref15} G. Gerganov et al., "llama.cpp: LLM inference in C/C++ (libllama \& libmtmd)," \emph{GitHub}, 2023--2026.
+\bibitem{ref16} Y. Dong, C. F. Ruan, Y. Cai, et al., "XGrammar: Flexible and efficient structured generation engine for large language models," in \emph{Proc. MLSys}, 2025.
+\bibitem{ref17} A. E. W. Johnson, T. J. Pollard, S. J. Berkowitz, et al., "MIMIC-CXR, a de-identified publicly available database of chest radiographs with free-text reports," \emph{Scientific Data}, vol. 6, no. 317, 2019.
+\bibitem{ref18} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, "On calibration of modern neural networks," in \emph{Proc. ICML}, 2017.
+\bibitem{ref19} A. Ostmeier, J. Xu, Z. Chen, et al., "RadEvalX: Expert-annotated radiology report evaluation benchmark (v1.0.0)," \emph{PhysioNet}, 2025.
+\end{thebibliography}
+
+\clearpage
+\appendix
+\section{Nine-Model Exploratory Screening and Internal Code Glossary}
+\begin{table}[t]
+\centering
+\caption{Exploratory Screening of 9 Open-Weight Models (\texttt{\small RadEvalX 100}, Measured in \texttt{\small ext\_\allowbreak{}v100\_\allowbreak{}all9\_\allowbreak{}unified\_\allowbreak{}radevalx.json})}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccl}
+\toprule
+Model (Main / Appendix Role) & Architecture \& VRAM & Full Output (ms / MAE / $\tau$\texttt{\small \_\allowbreak{}b} / Valid) & Selective Output (ms / MAE / $\tau$\texttt{\small \_\allowbreak{}b} / \texttt{\small ECE\_\allowbreak{}cat}) & Selection Role \\
+\midrule
+\textbf{\texttt{\small Ministral-3:14B} (Main)} & Dense 14B / 8.6G & 3569.8 / 0.2743 / 0.6065 / 100\% & 861.3 / 0.2614 / 0.6386 / 0.0810 & 14B general dense control \\
+\textbf{\texttt{\small Gemma4:E4B} (Main)} & Edge E4B / 6.6G & 1041.4 / 0.2617 / 0.6496 / 100\% & 331.3 / 0.2798 / 0.5946 / 0.0829 & Iso-arch general control \\
+\textbf{\texttt{\small MedGemma2:E4B} (Main)} & Medical E4B / 6.6G & 1621.8 / 0.2609 / 0.6228 / 98\% & 523.8 / 0.2894 / 0.5518 / 0.1038 & \textbf{Primary medical verifier} \\
+\texttt{\small Gemma4:12B} & Dense 12B / 8.0G & 3093.3 / 0.3029 / 0.5994 / 100\% & 1015.7 / 0.2779 / 0.6553 / 0.0448 & 12B mid-size dense \\
+\texttt{\small Qwen2.5-Coder:7B} (App. B) & Dense 7B / 4.7G & 1732.4 / 0.2870 / 0.5378 / 100\% & 489.4 / 0.2696 / 0.5631 / 0.0560 & Token-SD 2$\times$2 target \\
+\texttt{\small Qwen3.5:9B} & Dense 9B / 6.6G & 2206.9 / 0.2810 / 0.5527 / 99\% & 680.4 / 0.2839 / 0.5902 / 0.0754 & 9B general dense control \\
+\texttt{\small MedGemma1.5:4B} & Medical 4B / 3.3G & 1695.1 / 0.3263 / 0.3946 / 72\% & 395.3 / 0.3484 / 0.4056 / 0.1283 & Earlier light med LLM (low JSON) \\
+\texttt{\small LFM2.5:8B} & Hybrid MoE / 5.3G & 717.1 / 0.2837 / 0.4713 / 100\% & 281.7 / 0.3042 / 0.4940 / 0.0769 & Exploratory light MoE \\
+\texttt{\small GPT-OSS:20B} & Reasoning MoE / 12.0G & 3651.0 / 0.4067 / 0.4047 / 100\% & 2424.0 / 0.3039 / 0.5223 / 0.0509 & Large MoE; VRAM-bound \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Historical \texttt{\small llama-server} 8-client HTTP throughput reference was \texttt{\small 2.54 pairs/\allowbreak{}s} for \texttt{\small Ministral} and \texttt{\small 4.50 pairs/\allowbreak{}s} for \texttt{\small MedGemma2}, reported separately from native in-process results.}\end{minipage}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Internal Experiment Codes to Plain-Language Terminology Map}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{cll}
+\toprule
+Internal Code & Plain-Language Term in Main Text & Exact Definition \\
+\midrule
+\texttt{\small A0} / \texttt{\small A1} / \texttt{\small A5} / \texttt{\small A8} & Orig. CREPE / Full Audit / Selective Native / Random Mask & Early evaluation arms (re-audited: \texttt{\small Gemma4 A5 vs A1} $p_{\text{boot}}=0.0258$; \texttt{\small Ministral A5 vs A8} $p_{\text{boot}}=0.0132, p_{\text{holm}}=0.0136$) \\
+\texttt{\small B0}--\texttt{\small B5} & Six-Arm Conflict Graph Matrix & Isolates draft gate, graph gate, and conflict text injection (Table 10b) \\
+\texttt{\small C0}--\texttt{\small C5} & Six-Stage Backend Speedup Chain & Full $\to$ Truncate $\to$ Compact $\to$ Select $\to$ Token Inject $\to$ Batch Inject (Table 9a) \\
+\texttt{\small E3a} / \texttt{\small NativeL5} & Rule-Based / Learned Category Gate & Intra-verification category subset selection strategies \\
+\texttt{\small L2} / \texttt{\small L3} / \texttt{\small L4} \emph{(engine)} & Calibrated Count / Batched Template / Parallel No-History & Text inference engine only; CXR tiers use descriptive names to avoid collision \\
+\texttt{\small D1} / \texttt{\small q833} & Decoupled Count--Rank / 83.3rd Percentile Omission & Distinct decisions extracted from the same logits or count distribution \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\section{Classical Token-Level Speculative Decoding 2$\times$2 Factorial Benchmark}
+\begin{table}[t]
+\centering
+\caption{2$\times$2 Factorial Comparison of Output Format and Token-Level Speculative Decoding (\texttt{\small Qwen2.5-Coder 1.5B + 7B}, \texttt{\small RadEvalX 100}, \texttt{\small ext\_\allowbreak{}v100\_\allowbreak{}M2\_\allowbreak{}sd\_\allowbreak{}vs\_\allowbreak{}e3a.json})}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccccl}
+\toprule
+Output Format & Token-Level Speculative Decoding & Mean Latency (ms) & Speedup vs. Base & 6-Cat \texttt{\small MAE} $\downarrow$ & \texttt{\small Kendall }$\tau$\texttt{\small \_\allowbreak{}b} $\uparrow$ & Observation \\
+\midrule
+Full Long JSON Output & Off & 1,732.4 & 1.00$\times$ & 0.2870 & 0.5378 & Long-decode baseline \\
+Full Long JSON Output & On & 1,596.6 & 1.085$\times$ & 0.2870 & 0.5378 & Modest speedup on long outputs \\
+Concise Selective Output & Off & \textbf{489.4} & \textbf{3.540$\times$} & \textbf{0.2696} & 0.5631 & Short output removes decode bottleneck \\
+Concise Selective Output & On & 507.3 & 3.415$\times$ \emph{(Negative)} & 0.2706 & \textbf{0.5649} & Draft/verify overhead penalizes short JSON \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{Note: Draft model, target model, single V100 GPU, and test reports are held constant while crossing output format and token-level speculative decoding.}\end{minipage}
+\end{table}
+\section{Supplementary Mechanism Figures, Negative Boundaries, and Data Source Index}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/figA1_oracle_and_crc_sensitivity_en.png}
+\caption{Standalone Draft, Realized CRC, and Post-Hoc Oracle Optima (Distinct Coverages) and Pure Positive Excess Loss R+ Sensitivity vs. Config-Specific Budgets (a) Oracle uses ground-truth labels post-hoc at its minimum-MAE coverage, which differs from realized CRC acceptance; gaps reflect both ranking and budget differences. (b) \texttt{\small B=1.5} is a truncated-loss sensitivity control whose test \texttt{\small R+} is still measured under full count error.}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/figA2_graph_and_category_ablation_en.png}
+\caption{RadEvalX 100 KG Mechanism Dissection \& 2$\times$2 Factorial (+Full Locked-Test G0$\to$G3) and Rule Category Gate minus Full-6 Paired MAE Differences}
+\end{figure}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/figA3_tail_latency_and_vlm_curve_en.png}
+\caption{Unified G3 Full-Queue Cascade Quantile Latencies vs. Full-Queue Always-Verify Mean (Log Scale) and Multimodal Soft-Ensemble Acceptance Sweep (0\% = All-VLM Soft Ensemble, Not Standalone VLM)}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Additional Engineering Mechanisms and Negative Control Boundaries}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llll}
+\toprule
+Topic & Controls \& Intervention & Key Measured Outcome & Attribution \& Scope Boundary \\
+\midrule
+\textbf{Parallel History Removal (\texttt{\small L4})} & Native batch engine without cross-category history & \texttt{\small RadEvalX} MAE degrades \texttt{\small +0.018} to \texttt{\small +0.032} & Sequential cross-category conditioning is essential \\
+\textbf{Post-Colon Single Space \& Slot \texttt{\small j=0}} & Zero-space standard / reversed / 1-shot (3 models $\times$ 2 sets) & Zero-space first-slot legal digit mass collapses to \texttt{\small 0.019\%}--\texttt{\small 0.484\%}; single space sustains \texttt{\small 99.69\%}--\texttt{\small 99.97\%} & Engineering rule mandates post-colon single space; 1-shot alters position \& punctuation jointly \\
+\textbf{Early Sample Routers \& \texttt{\small HG2} GNN} & Fixed 20\%/30\% budget; real vs. shuffled/no edges (15 seeds) & Heavy routers overfit in-domain and trail linear routing on OOD \texttt{\small RadEvalX}; \texttt{\small HG2} shows no edge gain ($p>0.30$) & Generalization is limited by drafter quality \& calibration rather than heavier routers or GNN topology \\
+\textbf{Longitudinal Graph Hotspot Pruning} & 12 multi-visit patients (22$\to$1,029 nodes, keep 16 nodes) & Single-patient (290 nodes) \texttt{\small 1.20}$\times$; concatenated 1,029-node pure tensor forward \texttt{\small 9.60}$\times$ ($-$\texttt{\small 72.1\%} inc. VRAM) & Hardware tensor-forward microbenchmark only; no downstream accuracy measured \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\begin{table}[t]
+\centering
+\caption{Full-Paper Table and Figure Data-Source Index (Verified Against Local Filenames)}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+Tables \& Figures & Primary Data Source File & Protocol / Notes \\
+\midrule
+Tables 4a, 4b (45-esc locked), 7a/7b, 8a/8b (\texttt{\small G3}), 10a/10b; Figs 2, 4, 5, 7b, A2a, A3a & \texttt{\small v2\_\allowbreak{}stage6p2\_\allowbreak{}p1\_\allowbreak{}closure.json}, \texttt{\small stage6p2\_\allowbreak{}per\_\allowbreak{}sample\_\allowbreak{}full.jsonl}, \texttt{\small stage6p2\_\allowbreak{}kg\_\allowbreak{}arms\_\allowbreak{}radevalx\_\allowbreak{}per\_\allowbreak{}sample.jsonl} & \textbf{Stage 6.2 Full P1/P2 Closure Core}: unified \texttt{\small bs=1} calibration \& exact 45-esc full-queue live timing, capacity-parity \texttt{\small [:6]} KG arms + \texttt{\small AP4} sensitivity, \texttt{\small Bank A/\allowbreak{}B} \& exact-error-count stratification, Stage 6.2 Table 8b alerting, and 2,200+600 enriched per-sample records (\texttt{\small cnt\_\allowbreak{}mean /\allowbreak{} G0 /\allowbreak{} dup /\allowbreak{} noise /\allowbreak{} kg\_\allowbreak{}signals}) \\
+Tables 4b (Always-Verify/Draft/MIMIC/RadEvalX), 9b (Primary Concurrency); Fig 7c & \texttt{\small v2\_\allowbreak{}stage6\_\allowbreak{}part1.json}, \texttt{\small stage6\_\allowbreak{}per\_\allowbreak{}sample\_\allowbreak{}records.jsonl} & 100\% full-queue always-verify \& standalone live V100 timing, polled peak VRAM \& primary-op concurrency \\
+Table 5b (5-Rung KD); Fig 3c & \texttt{\small v2\_\allowbreak{}stage6\_\allowbreak{}part2.json}, \texttt{\small v2\_\allowbreak{}stage5\_\allowbreak{}part2.json} & 21.5k unfiltered single-teacher \& dual-equal single-factor controls \\
+Tables 4a/6/7a/8a/8b (Stage 4 Multi-Config Refs); Figs 6, A1 & \texttt{\small v2\_\allowbreak{}stage4\_\allowbreak{}f1\_\allowbreak{}f10.json} & Stage 4 historical multi-config controls \& asymmetric omission audit \\
+Table 10a (\texttt{\small G1}/\texttt{\small G2} \& \texttt{\small MIMIC-300} controls) & \texttt{\small v2\_\allowbreak{}stage5\_\allowbreak{}part1.json} & Stage 5 lexicon/diff controls \\
+Tables 5a, 5b (20k IU); Fig 3a--b/d & \texttt{\small v2\_\allowbreak{}stage1\_\allowbreak{}scaling.json}, \texttt{\small v2\_\allowbreak{}stage2\_\allowbreak{}kd.json} & Scaling, anti-shortcut controls \& per-class AP \\
+Table 9b (0.33\% \& 100\% concurrency); Fig 7c & \texttt{\small v2\_\allowbreak{}stage2c\_\allowbreak{}cascade.json}, \texttt{\small v2\_\allowbreak{}stage4\_\allowbreak{}f1\_\allowbreak{}f10.json} & Historical two-worker concurrency (\texttt{\small n=300} \& \texttt{\small n=120}) \\
+Table 10c; Fig A2b & \texttt{\small v2\_\allowbreak{}stage0\_\allowbreak{}audit.json} & Stage 0 unified \texttt{\small Full6} vs. \texttt{\small E3a} / \texttt{\small NativeL5} audit \\
+Tables 11a, 11b; Figs 8, A3b & \texttt{\small v2\_\allowbreak{}stage3\_\allowbreak{}routeB.json}, \texttt{\small v2\_\allowbreak{}stage4\_\allowbreak{}f1\_\allowbreak{}f10.json} & Reference-free CXR fusion, shuffle \& VLM boundary \\
+Tables 9a, A1, A3, A4; Fig 7a & \texttt{\small unified\_\allowbreak{}v2\_\allowbreak{}master\_\allowbreak{}summary.json}, \texttt{\small unified\_\allowbreak{}v2\_\allowbreak{}p1\_\allowbreak{}kg\_\allowbreak{}and\_\allowbreak{}c3.json}, \texttt{\small ext\_\allowbreak{}v100\_\allowbreak{}all9\_\allowbreak{}unified\_\allowbreak{}radevalx.json}, \texttt{\small ext\_\allowbreak{}v100\_\allowbreak{}M2\_\allowbreak{}sd\_\allowbreak{}vs\_\allowbreak{}e3a.json}, \texttt{\small p3\_\allowbreak{}radevalx\_\allowbreak{}upgrades.json}, \texttt{\small unified\_\allowbreak{}v2\_\allowbreak{}p1\_\allowbreak{}routers\_\allowbreak{}and\_\allowbreak{}hg2.json} & Historical 6-stage backend, 6-arm graph, 9-model screen, 2$\times$2 SD \& routers/GNN \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\section{Reproducibility Checklist and Hyperparameter Specification}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+\item \textbf{Code \& Reproducibility Repository}: \url{https://github.com/Mrapple051108/cxr-macro-speculative-verification} (includes all Python/C++ source code, 20 bilingual 300-DPI figures, anonymized \texttt{\small 2,200 + 600} Stage 6.2 numeric verification records, and zero-GPU verification script \texttt{\small scripts/\allowbreak{}verify\_\allowbreak{}reproducibility.py}; excludes all raw MIMIC clinical text, chest radiographs, and model weights).
+\item \textbf{Hardware \& Software}: Single NVIDIA Tesla V100-SXM2-16GB (CUDA 11.8), Python 3.11, PyTorch \texttt{\small 2.7.1+cu118}, Transformers \texttt{\small 4.57.6}, RadGraph, custom-built \texttt{\small llama.cpp} (\texttt{\small libllama.so.1.2.0} + \texttt{\small libmtmd.so.1.2.0}; \texttt{\small unified\_\allowbreak{}eval} with \texttt{\small -fa off -c 4096 --prefix-cache}; \texttt{\small llama-server} with \texttt{\small --mmproj --reasoning-budget 0} and strict GBNF).
+\item \textbf{Model Weights}: \texttt{\small gihuncho/\allowbreak{}crepe-biomedbert} (110M); \texttt{\small MedGemma2:E4B} (GGUF \texttt{\small 5.26 GiB}, \texttt{\small mmproj 991.6 MB}); \texttt{\small Gemma4:E4B} (GGUF \texttt{\small 5.12 GiB}, \texttt{\small mmproj 991.6 MB}); \texttt{\small Ministral-3:14B} (GGUF \texttt{\small 8.46 GiB}); \texttt{\small BiomedCLIP} (ViT-B/16, \texttt{\small 748 MB}, 150 tensors offline); \texttt{\small ConvNeXt-Tiny-384} (\texttt{\small 110 MB}, 180 tensors offline).
+\item \textbf{Training \& Calibration Hyperparameters}:
+\item \textbf{Text Distributional Drafter}: \texttt{\small max\_\allowbreak{}length=384}, \texttt{\small eff\_\allowbreak{}batch\_\allowbreak{}size=32} (16$\times$2), FP16 mixed precision + FP32 loss, \texttt{\small AdamW} (encoder lr \texttt{\small 2e-5}, heads lr \texttt{\small 1e-4}, weight decay \texttt{\small 0.01}, warmup \texttt{\small 8\%}, cosine decay, 3 epochs, grad clip \texttt{\small 1.0}, \texttt{\small seed=42}), loss weights $\alpha_{\text{ord}}=0.3, \beta_{\text{exist}}=0.5, \gamma_{\text{KD}}=0.30, T_d=1.8$ (retention weight $\zeta_{\text{retain}}$: \texttt{\small 0.10} for Stage 1 supervised, \texttt{\small 0.0} for candidate-only control, \texttt{\small 0.12} for Stage 2 21.5k hybrid/KD runs).
+\item \textbf{Reference-Free Fusion Drafter}: frozen L2-normalized FP16 visual features (\texttt{\small 512 /\allowbreak{} 768}-D) + \texttt{\small BiomedBERT} (\texttt{\small max\_\allowbreak{}length=256}, lr \texttt{\small 2e-5}) + 384-D symmetric fusion head (lr \texttt{\small 3e-4}), \texttt{\small batch\_\allowbreak{}size=32}, 4 epochs, loss \texttt{\small BCE(any) + 0.7}$\cdot$\texttt{\small BCE(4-cat) + 0.2}$\cdot$\texttt{\small BCE(unknown)}.
+\item \textbf{CRC Risk Gate}: 36 standardized drafter-only features + Ridge regression ($\alpha=50.0$) fitted on \texttt{\small dev\_\allowbreak{}1200 + cal\_\allowbreak{}prob\_\allowbreak{}600}; $\tau^\star$ locked strictly on independent \texttt{\small cal\_\allowbreak{}risk\_\allowbreak{}600} ($n=600$) at $B_L=5.0, \epsilon=0.015$.
+\end{itemize}
+\end{document}
