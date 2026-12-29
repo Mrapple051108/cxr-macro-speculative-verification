@@ -52,10 +52,15 @@ All core headline numbers below are directly reproducible from the anonymized pe
 ```text
 cxr-macro-speculative-verification/
 ├── course_submission/
-│   ├── ieee_main_paper.tex                         # Concise IEEE two-column LaTeX source (7 pages, <= 10-page limit)
-│   ├── ieee_main_paper.pdf                         # Compiled IEEE two-column main paper PDF (7 pages)
-│   ├── supplementary_material.tex                  # Unlimited-length companion supplement LaTeX source
-│   └── supplementary_material.pdf                  # Compiled companion supplement PDF (6 pages)
+│   ├── ieee_main_paper.tex                         # Concise English IEEE two-column LaTeX source (7 pages, <= 10-page limit)
+│   ├── ieee_main_paper.pdf                         # Compiled English IEEE two-column main paper PDF (7 pages)
+│   ├── supplementary_material.tex                  # English companion supplement LaTeX source
+│   ├── supplementary_material.pdf                  # Compiled English companion supplement PDF (6 pages)
+│   ├── ieee_main_paper_zh.tex                      # Concise Chinese IEEE two-column XeLaTeX source (6 pages, <= 10-page limit)
+│   ├── ieee_main_paper_zh.pdf                      # Compiled Chinese IEEE two-column main paper PDF (6 pages)
+│   ├── supplementary_material_zh.tex               # Chinese companion supplement XeLaTeX source
+│   ├── supplementary_material_zh.pdf               # Compiled Chinese companion supplement PDF (6 pages)
+│   └── figures_zh/                                 # 11 crisp 300-DPI Chinese figures (incl. Fig 1 architecture PNG)
 ├── arxiv/
 │   ├── main.tex                                    # Pure-ASCII pdflatex arXiv preprint source
 │   ├── main_preview.pdf                            # Compiled 25-page arXiv preview PDF

@@ -1,0 +1,344 @@
+\documentclass[journal]{IEEEtran}
+
+\usepackage{xeCJK}
+\setCJKmainfont[BoldFont=WenQuanYi Zen Hei,ItalicFont=AR PL UKai CN,BoldItalicFont=WenQuanYi Zen Hei]{AR PL UMing CN}
+\setCJKsansfont{WenQuanYi Zen Hei}
+\setCJKmonofont{WenQuanYi Zen Hei}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!70!black,urlcolor=blue!70!black]{hyperref}
+\emergencystretch=3em
+
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\IEEEkeywordsname}{关键词}
+\renewcommand{\refname}{参考文献}
+
+\begin{document}
+
+\title{面向胸部影像报告事实验证的风险约束宏观投机推理}
+
+\author{曾俊杰%
+\thanks{曾俊杰，浙江理工大学（邮箱：\texttt{2024337621135@mail.zstu.edu.cn}）。课程项目：《知识图谱与认知智能（2026秋）》开放式研究专题。完整开源代码、匿名化 2,800 条逐例审计记录、拓展消融日志与中英双语完整长文见 GitHub 仓库：\url{https://github.com/Mrapple051108/cxr-macro-speculative-verification}。}}
+
+\markboth{KG2026 课程大作业 --- IEEE 双栏精简正文（$\le 10$ 页）}%
+{曾俊杰：面向胸部影像报告事实验证的风险约束宏观投机推理}
+
+\maketitle
+
+\begin{abstract}
+大语言模型（LLM）能够对胸部 X 光（CXR）影像报告执行细粒度事实错误核查，但逐例全量复审在单卡上算力开销高昂，且大小模型的相对优势会随数据分布与证据模态发生变化。本文提出\textbf{任务级宏观投机验证框架（\texttt{Draft--Gate--Sparse--Verify}）}，在显式约束相对固定复审基线的正向额外损失前提下，由轻量分布预测器以毫秒级速度处理常规报告，仅对高风险报告按需触发断言级知识冲突图谱构建与结构化大模型复审。在 11,307 名患者级互斥切分的 MIMIC-CXR 衍生语料上，我们将 110M 医学编码器升级为单前向多任务分布预测草稿器，结合反捷径代理监督与双教师蒸馏（\texttt{Gemma4:E4B} 与 \texttt{MedGemma2:E4B}）；在 600 例独立校准患者上采用并列安全的有限网格共形风险控制（CRC，$B_L=5.0, \epsilon=0.015$）锁定放行阈值；仅对升级报告按需运行 \texttt{RadGraph} 构建七属性断言与分离式匈牙利冲突子图（\texttt{G3}），并经进程内原生 \texttt{libllama.so} 批量模板注入引擎（$\lambda=0.8$）完成六类复审。在单张 V100-16GB 上对三套完整队列 100\% 逐条实测，统一 \texttt{G3} 级联在 1,200 例同分布留出集上升级 45 例（放行率 96.25\%），将计数 MAE 由 0.0635 显著降至 0.0600（$p_{\text{boot}}=0.0070$，Holm 校正 0.0070；Micro-F1 0.8909，$R_+=0.0066 \le 0.015$），同时将均时由 185.42 ms 压降至 10.77 ms（92.77 对/s，\textbf{17.21$\times$}；同窗 Stage~6 46 例保守基线 15.04$\times$）。分层剖析表明净改善主要来自未见词表规则集 B 上的零错误误报抑制，多错组合仍略弱于微调草稿。完整 \texttt{G3} 在留出全量（$p=0.0008$）与真实医师集 \texttt{RadEvalX}（$p=0.0090$；含 A0 先验 $p=0.0280$）均显著优于无图复审，而冻结代理阈值在分布偏移下发生越界（$R_+=0.0512$）。在独立的 1,000 名患者无参考正面胸片任务中，医学图文融合将总体 AP 由 0.8735 提升至 0.8911（漏报 OM $+14.04$ 百分点），而零样本 4B VLM 未现稳定复审增益。\textbf{开源代码、2,800 条匿名化逐例验证记录及中英完整长文见仓库：}\url{https://github.com/Mrapple051108/cxr-macro-speculative-verification}（扩展消融与完整实验过程请查阅随附《补充材料附件》及仓库内 29 页中文 / 30 页英文完整论文）。
+\end{abstract}
+
+\begin{IEEEkeywords}
+胸部影像报告事实验证，任务级宏观投机推理，共形风险控制，断言级知识冲突图谱，结构化大模型推理，无参考图文验证。
+\end{IEEEkeywords}
+
+\section{引言}
+自动胸部 X 光（CXR）影像报告生成正逐步辅助临床撰写，但候选报告常出现六类临床事实错误：虚假发现（\texttt{FP}）、漏报（\texttt{OM}）、位置/侧别错误（\texttt{LOC}）、严重程度错判（\texttt{SEV}）、虚假既往对比（\texttt{FC}）与漏报既往对比（\texttt{OC}）\cite{ref1,ref2}。传统词面重叠指标无法识别极性反转与侧别错配；而在单张 V100-16GB 上逐例调用大模型生成完整结构化审计往往需 $2.5$--$3.6$ s/对，难以支撑院内高并发质控。与之相对，110M 轻量医学编码器（如原版 \texttt{CREPE-BiomedBERT} \cite{ref3}）单次前向耗时不足 5 ms，但在跨院分布偏移与高漏报密度的医师共识集（\texttt{RadEvalX} \cite{ref19}）上误差显著放大。
+
+经典词元级投机解码 \cite{ref4} 面向长自由文本生成；而在定长结构化临床验证中，瓶颈在于对每份报告重复执行实体图谱抽取、上下文预填充与多类别判断（补充材料表~S8 实测词元级投机反而拖慢短 JSON 延迟）。因此，本文将投机机制提升至整份报告粒度，提出\textbf{任务级宏观投机验证框架（\texttt{Draft--Gate--Sparse--Verify}）}，如图~\ref{fig:arch} 所示。本文明确界定两项边界：（1）“放行”仅指采用轻量预测器输出并跳过大模型复审，\emph{绝不代表报告已通过人工临床签发}；（2）统计目标为控制相对固定复审基线的期望正向额外风险，\emph{不主张与目标大模型输出分布严格等价}。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures_zh/fig01_architecture_zh.png}
+\caption{任务级宏观投机验证框架（\texttt{Draft--Gate--Sparse--Verify}）与无参考正面胸片独立跨模态扩展。在 \texttt{locked\_test\_1200} 上，96.25\%（1,155/1,200）的常规报告毫秒级直放（零图谱/零大模型开销），仅 3.75\%（45/1,200）触发按需 \texttt{RadGraph} 断言冲突图谱与原生批量模板大模型复审。}
+\label{fig:arch}
+\end{figure*}
+
+本文核心贡献概括为三点：
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item \textbf{轻量分布草稿学习与五阶蒸馏归因：}在 11,307 名患者级互斥临床数据上升级单前向 110M 分布预测器，将留出集计数 MAE 由 0.2581 降至 0.0635（Macro-AP 0.9226，Micro-F1 0.8805），并通过五阶分层消融清晰拆解软标签蒸馏（$p=0.0001$）、单师过滤、第二医学教师与可靠性加权的独立效应。
+\item \textbf{统一可执行风险级联、图谱机制拆解与全队列效率：}结合 600 例独立校准集上的并列安全有限网格 CRC（$B_L=5.0$）、按需 \texttt{RadGraph} 七属性匈牙利冲突图谱（\texttt{G3}）与进程内 \texttt{libllama.so} 批量注入，在同分布留出集显著降误（$0.0635 \to 0.0600, p=0.0070$，Holm $0.0070$）并取得 \textbf{17.21$\times$} 全队列实测提速（10.77 ms，92.77 对/s；同窗 46 例基线 15.04$\times$），同时诚实界定词表偏移误报抑制、图谱组件分工与 OOD 越界条件。
+\item \textbf{无参考正面胸片跨模态扩展与边界实证：}严格限定视觉可观察四类 \{\texttt{FP, OM, LOC, SEV}\} 与显式“既往对比无法判断”状态，在 1,000 名未见患者上验证医学视觉融合显著增益（$\Delta\text{AP}=+0.0175, p=0.0020$；漏报 \texttt{OM} $+14.04$ 百分点）与图像打乱依赖（$\Delta\text{AP}=+0.0365, p=0.0002$），并刻画零样本 4B VLM 的低召回负向边界。
+\end{enumerate}
+
+\section{相关工作}
+胸部影像报告事实验证经历了从词面重叠到临床实体关系图（\texttt{RadGraph} \cite{ref5}）、错误分类体系（\texttt{ReXVal} \cite{ref1}、\texttt{RadEval} \cite{ref2}）、轻量编码回归器（\texttt{CREPE} \cite{ref3}）及医学大模型（\texttt{MedGemma} \cite{ref6}）的发展。无参考影像验证依赖医学图文编码器（\texttt{BiomedCLIP} \cite{ref8}、\texttt{MedSigLIP} \cite{ref9}），但代理基准常隐含纯文本捷径。选择性预测 \cite{ref10}、学习延迟决策 \cite{ref11}、模型级联 \cite{ref12} 与共形风险控制（CRC）\cite{ref13,ref14} 为有界单调损失提供了有限样本风险保证。在推理引擎层，语法约束解码（GBNF \cite{ref15}、XGrammar \cite{ref16}）逐词元掩码，而本文基于 \texttt{libllama.so} 的进程内固定模板批量注入与报告级宏观级联正交互补。
+
+\section{方法：任务级宏观投机验证}
+
+\subsection{问题定义与精确风险分解}
+给定输入 $x_i=(E_i, C_i)$（临床证据 $E_i$ 为参考报告 $R_i$ 或正面胸片 $I_i$，候选报告为 $C_i$），草稿器 $D_\theta$ 输出结构化计数分布、存在概率与不确定性特征 $(\hat{\mathbf{y}}_i^D, \mathbf{p}_i^D, \mathbf{r}_i^D)$。标量风险得分 $s(x_i)$ 与阈值 $\tau$ 定义放行决策 $A_\tau(x_i)=\mathbf{1}[s(x_i)\le \tau]$，仅当 $A_\tau(x_i)=0$ 时构建冲突图 $G_i$ 并调用复审器 $V_\phi(x_i, G_i)$。令 $d_i=\ell(D_i,Y_i)-\ell(V_i,Y_i)$、放行率 $C_\tau=P(A_\tau=1)$，相对全量复审的净额外风险恒等分解为：
+\begin{equation}
+R_\pi - R_V = \underbrace{\mathbb{E}[A_\tau (d_i)_+]}_{R_+:\;\text{放行引入正向额外损失}} - \underbrace{\mathbb{E}[A_\tau (-d_i)_+]}_{R_-:\;\text{草稿优于复审的降误}},
+\end{equation}
+而相对独立草稿的总改善满足 $\Delta_{\text{review}} = R_D - R_\pi = (1-C_\tau)\,G_{\text{review}}$，其中 $G_{\text{review}}=\mathbb{E}[\ell_D - \ell_V \mid A_\tau=0]$ 为升级子集的平均纠偏收益。
+
+\subsection{分布预测式草稿器与可靠性双教师蒸馏}
+我们将 110M \texttt{gihuncho/crepe-biomedbert} 升级为三头并行架构：（i）$6\times 6$ 离散计数分布头输出 $p_{i,c}^S(k)$（$k\in\{0,\dots,5\}$）与累积分布 $F_{i,c}^S(k)$；（ii）6 维存在概率头 $p_{i,c}^{\text{exist}}$；（iii）6 维残差风险头回归 $|\mathbb{E}[Y_{i,c}^S]-y_{i,c}|$。在非对称漏报代价 $C_w(\hat{y},y)=(\hat{y}-y)_+ + w(y-\hat{y})_+$ 下，单次 4.7 ms 前向同步导出中位数计数（$F^{-1}(0.5)$，主 MAE）、期望计数 $\mu_{i,c}^S$（排序 $\tau_b$）与 83.3\% 漏报高分位（$F^{-1}(5/6)$，对应 $w=5$）。
+
+在 21,500 混合训练对（20,000 MIMIC 衍生 + 1,500 IU-Xray \cite{ref7}）上，对其中 5,500 对报告（33,000 个类别槽位）缓存 \texttt{Gemma4:E4B} 与 \texttt{MedGemma2:E4B} 原始 $6\times 6$ 数字 Logits，定义可靠性蒸馏权重：
+\begin{equation}
+\omega_{i,c,t} = \mathbf{1}[|\mu_{i,c,t}^T - y_{i,c}| \le 1.25]\,e^{-2.0\hat{R}_{c,t}}\,e^{-1.5\,\mathrm{JSD}(p_{\text{G4}}^T, p_{\text{MG2}}^T)},
+\end{equation}
+其中 $\hat{R}_{c,t}$ 仅基于上述 5,500 训练对统计，双师权和超过 1 时按和归一化。总损失联合离散交叉熵、有序 CDF（0.3）、存在 BCE（0.5）、一致性（0.1）、风险回归（0.2）、KL 蒸馏（$\gamma_{\text{KD}}=0.30, T_d=1.8$）与源域防遗忘项（$\zeta=0.12$）。
+
+\subsection{并列安全有限样本共形风险控制（Gate）}
+定义有界单调正向额外损失 $L_i(\tau)=\mathbf{1}[s(x_i)\le \tau]\cdot\min(B_L, (\ell_D-\ell_V)_+)$（$B_L=5.0$）。风险得分 $s(x_i)$ 仅依赖 36 维纯草稿器特征（\emph{零 \texttt{RadGraph} 依赖}），于 \texttt{dev\_1200} + \texttt{cal\_prob\_600} 上以岭回归（$\alpha=50$）拟合。在患者互斥的独立校准集 \texttt{cal\_risk\_600}（$n=600$）上，在唯一得分网格 $\mathcal{T}_{\text{cal}}=\{-\infty\}\cup\mathrm{unique}(\{s(x_i)\}_{i=1}^n)$ 上按并列整组锁定：
+\begin{equation}
+\tau^\star = \max\left\{\tau\in\mathcal{T}_{\text{cal}}:\;\frac{1}{n+1}\left(\sum_{i=1}^n L_i(\tau) + B_L\right) \le \epsilon\right\}.
+\end{equation}
+\emph{有限网格证明概要：}固定 $D_\theta, V_\phi, s(\cdot)$ 且假设 $\{(X_i,Y_i)\}_{i=1}^{n+1}$ 可交换，在增广网格 $\mathcal{T}_{n+1}=\{-\infty\}\cup\{s(X_i)\}_{i=1}^{n+1}$ 上令 $\widetilde{\tau}=\max\{\tau\in\mathcal{T}_{n+1}:\sum_{i=1}^{n+1} L_i(\tau)\le(n+1)\epsilon\}$。因 $L_{n+1}(\tau^\star)\le B_L$ 得 $\tau^\star\le\widetilde{\tau}$，由 $L_{n+1}$ 单调性与 $\widetilde{\tau}$ 置换对称性即证 $\mathbb{E}[L_{n+1}(\tau^\star)] \le \mathbb{E}[\frac{1}{n+1}\sum_{i=1}^{n+1} L_i(\widetilde{\tau})] \le \epsilon$。在 $n=600, B_L=5.0, \epsilon=0.015$ 下，有限样本修正项 $B_L/(n+1)=0.00832$ 将校准经验风险约束至 $\hat{R}_+ \le 0.00669$。该保证仅在可交换边际期望下成立，\emph{不覆盖} OOD 分布偏移与非对称 \texttt{Cost(5)}。
+
+\subsection{按需断言冲突图谱（Sparse）与原生批量复审（Verify）}
+仅当 $A_\tau(x_i)=0$ 时调用 \texttt{RadGraph} 抽取实体与关系并归并修饰链，构成七属性临床断言（概念、解剖、侧别、极性、严重程度、不确定性、时序）。为使相反极性或错配侧别的同一病灶正确配对，分离式匈牙利匹配代价矩阵仅使用概念与解剖：$c(r,c)=0.80\,d_{\text{con}}(r,c)+0.20\,d_{\text{anat}}(r,c)$（虚拟拒绝阈值 0.65），匹配后检出五类冲突边（容量上限 6 条冲突 + 双侧各 5 条未匹配阳性断言）注入自研进程内 C++ \texttt{libllama.so} 批量模板引擎（\texttt{cpp/unified\_eval.cpp}）。引擎预填确定性 JSON 键名与规范冒号后单空格（防止无空格首槽位数字塌缩，见补充材料表~S11），直接读取未截断 \texttt{'0'..'5'} Logits，并与在线原版 \texttt{CREPE} 锚点融合 $\hat{y}^V = 0.8\,\hat{y}^{\text{LLM}} + 0.2\,\hat{y}^{\text{A0}}$（存在概率 $1-\exp(-\hat{y}^V)$）。
+
+\subsection{无参考正面胸片独立跨模态扩展}
+无参考报告时（$E_i=I_i$），单张正面胸片无法独立核查既往对比（\texttt{FC/OC}），故仅预测四类视觉可观察错误 \{\texttt{FP, OM, LOC, SEV}\} 并单设“既往对比无法判断”二分类头。冻结 \texttt{BiomedCLIP}（ViT-B/16）与微调 \texttt{BiomedBERT} 经对称交互 $[\mathbf{h}_V', \mathbf{h}_T', \mathbf{h}_V'\odot\mathbf{h}_T', |\mathbf{h}_V'-\mathbf{h}_T'|]$ 融合（单图组件合计 10.56 ms vs.\ 零样本 4B VLM 429.5 ms）。该分支独立评测，不共享文本 CRC 流程。
+
+\section{数据集、反捷径协议与实验设置}
+研究期内官方 PhysioNet 受限库 \texttt{MIMIC-CXR} \cite{ref17} 与 \texttt{ReXVal} 授权仍在审批中，大规模代理实验基于第三方公开 Kaggle MIMIC-CXR 衍生副本（15,000 患者）构建。剔除 312 名历史测试患者后，筛选完整报告得 \textbf{11,307 名干净患者}并严格按患者互斥划分（\texttt{seed=2026}，表~\ref{tab:splits}）。法证核查确认跨角色分集间 \texttt{subject\_id}、\texttt{study\_id} 与 \texttt{dicom\_id} 重叠严格为 0；受医院标准正常听写模板复用影响，留出集含 2.00\%（24/1,200）精确重复文本对与 1.08\%（13/1,200）合成抵消噪点，第~\ref{sec:crc} 节已作去重去噪敏感性检验。
+
+\begin{table}[t]
+\centering
+\caption{全实验数据集划分、患者隔离与证据等级总览}
+\label{tab:splits}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+任务 & 分集名称 & 患者/组数 & 报告对 & 标注类型与角色 \\
+\midrule
+文本 & 训练集（嵌套 2k/8k/20k） & 7,707 人 & 20,000 & 规则集 A（+4k 双师 KD） \\
+文本 & IU-Xray 混合训练 & 1,500 组 & 1,500 & 代理 + 1.5k 双师 KD \\
+文本 & 开发 / 风险拟合 & 1,200 / 600 & 1,800 & 50\% 规则 A + 50\% 规则 B \\
+文本 & 独立风险校准（\texttt{cal\_risk\_600}） & 600 人 & 600 & 仅锁定 CRC 阈值 $\tau^\star$ \\
+文本 & \textbf{冻结留出集（\texttt{locked\_1200}）} & \textbf{1,200 人} & \textbf{1,200} & \textbf{同分布主评 + 全队列实测} \\
+文本 & 历史代理集（\texttt{MIMIC-300}） & 300（隔离） & 300 & 跨配置冻结代理对照 \\
+文本 & \textbf{医师共识集（\texttt{RadEvalX 100}）} & \textbf{100 检查} & \textbf{100} & \textbf{双医师 OOD（零训练）} \\
+胸片 & 影像训练（2k/5k/15k） & 7,281 人 & 15,000 & 四类视觉代理监督 \\
+胸片 & 影像开发 / 校准 / \textbf{冻结测试} & 各 1,000 人 & 3,000 & 测试冻结（+120 例 VLM） \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\textbf{反捷径与统计规范：}代理数据在同分集内抽真实临床句（25\% 干净改写、35\% 单错、25\% 多错 2--4 处、15\% 困难反事实），近半数漏报用等长正常句替换，并将隔离词表 \texttt{Bank B} 从草稿训练中剔除（占 dev/cal/test 的 50\%）。Stage~6.2 主协议在全部 6 分集统一使用 \texttt{bs=1} FP16 \texttt{G3} 端到端路径，落盘 2,800 条匿名化逐例记录（可运行 \texttt{python scripts/verify\_reproducibility.py} 零 GPU 一键复算）。配对自助法执行 $B=10,000$（\texttt{seed=42}），对四项主假设族（\texttt{H1} 级联 vs.\ 草稿、\texttt{H2/H3} vs.\ 熵/风险头、\texttt{H4} vs.\ 全审）作 Holm--Bonferroni 校正。跨任务患者池映射与全部 15 项控制变量矩阵见补充材料第~S1 节。
+
+\section{文本事实验证实验结果}
+
+\subsection{核心质量与三队列 100\% 全量单卡效率}
+图~\ref{fig:headline} 与表~\ref{tab:headline} 统一报告质量与单张 V100 100\% 全队列实机耗时（零抽样）。在 \texttt{locked\_test\_1200} 上，统一 \texttt{G3} 级联升级 45/1,200 例（放行 96.25\%），相对独立草稿显著降低计数 MAE（$0.0635 \to 0.0600, p_{\text{boot}}=0.0070$，Holm $0.0070$），并同步提升 Micro-AP（$0.9310 \to 0.9333$）、Micro-F1@0.5（$0.8805 \to 0.8909$）、Brier（$0.0363 \to 0.0338$）与排序 $\tau_b$（$0.6555 \to 0.6825$）。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_zh/fig02_headline_overview_zh.png}
+\caption{同分布留出集（1,200 例）核心质量对比（a--c）与 100\% 全队列单卡 V100 实测效率（d--e）。精确 45 例升级（96.25\% 放行）实机均时由全审 185.42 ms 降至 10.77 ms（92.77 对/s，17.21$\times$；同窗 Stage~6 46 例基线 12.32 ms / 15.04$\times$）。}
+\label{fig:headline}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{统一 \texttt{bs=1} 可执行 \texttt{G3} 主质量与三队列 100\% 单卡 V100 实机效率总表}
+\label{tab:headline}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccccc}
+\toprule
+评测队列与执行策略 & 放行率（升级） & MAE $\downarrow$ & Macro-AP $\uparrow$ & Micro-F1 $\uparrow$ & $\tau_b$ $\uparrow$ & Brier $\downarrow$ & 实机均时（P50/P95/P99 ms） & 吞吐（对/s） & 提速（峰值显存） \\
+\midrule
+\textbf{同分布留出集（$n=1,200$）} & & & & & & & & & \\
+\quad 原版冻结 \texttt{CREPE} & 100\% (0) & 0.2581 & 0.5833 & 0.5441 & 0.4680 & --- & --- & --- & --- \\
+\quad 统一 \texttt{G3} 全量复审（Full6） & 0.0\% (1,200) & 0.2015 & 0.6661 & 0.4928 & 0.5555 & 0.1199 & 185.42 (181.1 / 223.5 / 272.0) & 5.39 & 1.00$\times$ (7,603 MiB) \\
+\quad 独立双教师草稿（隔离） & 100\% (0) & 0.0635 & \textbf{0.9226} & 0.8805 & 0.6555 & 0.0363 & \textbf{4.66} (4.49 / 5.59 / 6.03) & \textbf{214.19} & 39.74$\times$ (\textbf{1,313 MiB}) \\
+\quad 20k 纯监督级联（Stage 4 \texttt{G0}） & 95.50\% (54) & \textbf{0.0574} & 0.9238 & 0.8890 & 0.6709 & --- & --- & --- & --- \\
+\quad \textbf{统一 \texttt{G3} 双教师级联（主推）} & \textbf{96.25\% (45)} & \textbf{0.0600} & 0.9203 & \textbf{0.8909} & \textbf{0.6825} & \textbf{0.0338} & \textbf{10.77} (4.73 / 6.19 / 164.2) & \textbf{92.77} & \textbf{17.21$\times$}$^\dagger$ (7,217 MiB) \\
+\midrule
+\textbf{历史代理集 \texttt{MIMIC-300}（$n=300$）} & & & & & & & & & \\
+\quad 独立草稿 / 全量 \texttt{G3} 复审 & 100\% / 0\% & \textbf{0.0967} / 0.2135 & \textbf{0.8970} / 0.6887 & \textbf{0.8980} / 0.6105 & \textbf{0.8041} / 0.7128 & \textbf{0.0397} / 0.1182 & 4.77 / 196.00 & 209.6 / 5.10 & 41.1$\times$ / 1.0$\times$ \\
+\quad 统一 \texttt{G3} 双教师级联 & 98.33\% (5) & 0.1007 & 0.8915 & 0.8897 & 0.8016 & 0.0424 & \textbf{8.43} (4.96 / 6.28 / 185.9) & \textbf{118.51} & \textbf{23.23$\times$} (7,603 MiB) \\
+\midrule
+\textbf{分布偏移医师集 \texttt{RadEvalX}（$n=100$）} & & & & & & & & & \\
+\quad 独立草稿 / 全量 \texttt{G3} 复审 & 100\% / 0\% & 0.2550 / 0.2725 & 0.8198 / 0.7830 & 0.7961 / 0.6473 & 0.6258 / 0.6492 & 0.0671 / 0.1062 & 4.30 / 169.95 & 232.3 / 5.88 & 39.5$\times$ / 1.0$\times$ \\
+\quad \texttt{G3 + A0先验} 全审（2$\times$2 最优） & 0.0\% (100) & \textbf{0.2396} & 0.8290 & 0.7050 & \textbf{0.6954} & 0.0939 & --- & --- & --- \\
+\quad 统一 \texttt{G3} 级联（冻结阈值 $\tau^\star$） & 78.00\% (22) & 0.2587 & \textbf{0.8704}$^\ddagger$ & \textbf{0.7986} & 0.6012 & \textbf{0.0642} & \textbf{42.02} (5.03 / 180.1 / 201.9) & \textbf{23.79} & \textbf{4.04$\times$} (7,603 MiB) \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\par\begin{minipage}{\textwidth}\scriptsize\emph{$^\dagger$Stage~6.2 精确 45 例升级实跑（\texttt{idx=845} 实机直放 4.604 ms）相对 Stage~6 全量复审（185.42 ms）的跨会话提速；同进程同窗 Stage~6 46 例保守基线为 12.32 ms / 81.11 对/s / 15.04$\times$ / 7,603 MiB。$^\ddagger$\texttt{RadEvalX} 六类 Macro-AP 提升由仅含 2 例阳性的 \texttt{LOC} 驱动，剔除 \texttt{LOC/SEV} 后四类为 $0.8547\to 0.8472$。}\end{minipage}
+\end{table*}
+
+相对隔离独立草稿（4.66 ms、214.19 对/s、1,313 MiB = 1.28 GiB），级联以 $+6.11$ ms 均摊延迟、P99 $=164.2$ ms 与 $+5,904$ MiB 共驻显存换取风险封顶与纠偏；迁移至分布偏移 \texttt{RadEvalX} 后，相对能力发生逆转，\texttt{G3+A0先验} 全审（0.2396；纯大模型 $\lambda=1.0$ 为 0.2250，见补充材料表~S3）重新领先草稿与冻结级联（0.2587 vs.\ 0.2550, $p=0.6222$）。
+
+\subsection{草稿器规模缩放、反捷径负对照与五阶蒸馏}
+扩大 MIMIC 代理训练对（$2\text{k}\to 8\text{k}\to 20\text{k}$）使开发集 Median MAE 依次降至 $0.1118\to 0.0660\to 0.0610$，未见规则集 B 误差由 0.2342 降至 0.1185。反捷径负对照证实模型真实对比双报告：8k 去除参考报告使 Macro-AP 暴跌 $-0.3104$（$0.8849\to 0.5745$），20k 冻结权重测试期打乱参考更使 Macro-AP 骤降 $-0.6101$（$0.8993\to 0.2892$，补充材料图~S1）。表~\ref{tab:kd} 在相同 21.5k 训练池与 5,500 对教师缓存（33,000 槽位）上逐阶拆解蒸馏增益：（a）软标签蒸馏主导 \texttt{RadEvalX} 期望降误（$0.3281\to 0.2773, p=0.0001$）；（b）单师误差过滤在域内略优（$0.0905\to 0.0891, p=0.0004$）而跨域略退（$0.2773\to 0.2843, p=0.0004$）；（c）引入第二医学教师 \texttt{MedGemma2} 显著改善 \texttt{IU dev\_500}（$0.1192\to 0.1144, p=0.0001$），在 \texttt{RadEvalX} 无显著差异（$p=0.8526$）；（d）可靠性加权回收留出集期望 MAE（$0.0925\to 0.0915, p=0.0130$）并取得最低 \texttt{RadEvalX} Brier（0.06706）。
+
+\begin{table}[t]
+\centering
+\caption{五阶单因素蒸馏矩阵（21.5k 混合训练池，\texttt{seed=42}）}
+\label{tab:kd}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+模型配置 & 留出集 Med/Mean & RadEvalX Mean/Med & RadEvalX Brier & IU dev Med/Mean \\
+\midrule
+原版冻结 \texttt{CREPE} & 0.2581 / 0.2581 & 0.3286 / 0.3286 & 0.08535 & 0.2610 / 0.2610 \\
+20k 纯 MIMIC 监督 & \textbf{0.0611} / 0.0907 & 0.3539 / 0.2500 & 0.09235 & 0.1533 / 0.1928 \\
+21.5k 混合监督（无蒸馏） & 0.0663 / 0.0919 & 0.3281 / 0.2550 & 0.08966 & \textbf{0.0367 / 0.0743} \\
+21.5k 单师无过滤（\texttt{G4}） & 0.0613 / 0.0905 & 0.2773 / \textbf{0.2450} & 0.06937 & 0.0933 / 0.1192 \\
+21.5k 单师过滤（\texttt{G4}） & 0.0617 / \textbf{0.0891} & 0.2843 / 0.2550 & 0.07225 & 0.0960 / 0.1204 \\
+21.5k 等权双师（无过滤） & 0.0639 / 0.0925 & \textbf{0.2770} / 0.2550 & 0.06867 & 0.0903 / 0.1144 \\
+\textbf{21.5k 可靠性双师蒸馏} & 0.0633 / 0.0915 & 0.2785 / 0.2550 & \textbf{0.06706} & 0.0947 / 0.1161 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{风险控制、竞争门控与未见词表误报抑制机制}
+\label{sec:crc}
+在独立 \texttt{cal\_risk\_600}（$n_{\text{unique}}=599$）上，并列安全 CRC 锁定 $\tau^\star=0.0683953975$（569/600 = 94.83\% 放行，经验 $R_+=0.006618$，有限样本左端 $0.014927 \le 0.015$）。图~\ref{fig:crc} 与表~\ref{tab:crc} 汇总三队列实测风险与深度分层结果。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures_zh/fig05_crc_risk_and_review_gain_zh.png}
+\caption{实测正向额外损失 $R_+$ 与风险预算 $\epsilon=0.015$ 对比（a），以及升级子集条件纠偏收益 $G_{\text{review}}$（b）。同分布留出集满足 $R_+\le 0.015$ 且 $G_{\text{review}}=+0.0935$（$p=0.0068$），而 \texttt{MIMIC-300} 与 OOD \texttt{RadEvalX} 均出现越界。}
+\label{fig:crc}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{留出集风险分解、同预算竞争门控、去重去噪与分层剖析（统一 \texttt{G3}）}
+\label{tab:crc}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+对照项 / 分层切片 & $n$（升级） & 草稿 $\to$ 级联 MAE & $\Delta$MAE（$p_{\text{boot}}$） & 风险 / 说明 \\
+\midrule
+\textbf{留出主集（\texttt{locked\_1200}）} & 1,200 (45) & 0.06347 $\to$ \textbf{0.05997} & \textbf{+0.00351 (0.0070)} & Holm 0.0070；$R_+=0.00662$ \\
+vs.\ 1,000 次随机升级 & 1,200 (45) & 0.06862 $\pm$ 0.00094 & 胜率 100\%（$p_{\text{mc}}=0.001$） & 30 胜 / 15 负（$G=+0.0935$） \\
+vs.\ 朴素熵 / 风险头门控 & 1,200 (45) & 0.07619 / 0.07742 & +0.0162 / +0.0175 (0.0001) & 均 Holm $p=0.0004$ \\
+去重去噪双剔除子集 & 1,167 (45) & 0.06070 $\to$ 0.05709 & \textbf{+0.00361 (0.0102)} & 剔除 24 重复 + 13 噪点 \\
+\midrule
+\texttt{Bank A}（已见词表） & 600 (6) & 0.04222 $\to$ 0.04413 & $-$0.00191 (0.0044) & 零错误组 0 次升级 \\
+\textbf{\texttt{Bank B}（未见词表）} & \textbf{600 (39)} & 0.08472 $\to$ \textbf{0.07580} & \textbf{+0.00892 (0.0002)} & 全部 21 次零错升级在此 \\
+\quad \texttt{Bank B} 零错误切片 & 144 (21) & 0.05903 $\to$ \textbf{0.02056} & \textbf{+0.03846 (0.0001)} & 未见同义词误报抑制 \\
+实际 1 错 / $\ge 2$ 错 & 504 / 396 & $+0.00221$ / $-0.00617$ & $p=0.0038$ / $0.0054$ & 全部 900 含错：$-0.00148$ \\
+\midrule
+\texttt{MIMIC-300}（跨配置） & 300 (5) & 0.09667 $\to$ 0.10067 & $-$0.00401 (0.0158) & 轻度越界：$R_+=0.01721$ \\
+\texttt{RadEvalX}（OOD 医师） & 100 (22) & 0.25500 $\to$ 0.25865 & $-$0.00365 (0.6222) & OOD 越界：$R_+=0.05118$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+表~\ref{tab:crc} 揭示了两项核心机制：（1）同预算竞争门控验证了学习型岭回归评分器的排序优势（朴素熵与风险头门控均大幅劣于随机升级），而 CRC 独立负责阈值风险封顶；（2）事后分层证实净收益高度集中于\textbf{未见词表 \texttt{Bank B} 干净改写上的误报抑制}（\texttt{bank\_B\_zero\_err}：$+0.03846, p=0.0001$，全部 21 次零错升级均来自 \texttt{Bank B}），而多错组合（$\ge 2$ 错）仍略弱于微调草稿（$-0.00617, p=0.0054$）。迁移至 OOD \texttt{RadEvalX} 后冻结阈值发生越界（$R_+=0.0512$，非劣效 $\text{U95}=+0.0141>0.010$），且高惩罚漏报告警率高达 86\%--100\%（完整 \texttt{Cost(5)} 与告警疲劳见补充材料第~S3 节）。
+
+\subsection{系统三层效率分解与单卡并发剖析}
+图~\ref{fig:eff} 将效率严格拆解为三层避免口径混淆：（a）单次复审后端六阶段加速链（$2631.0 \to 140.4$ ms，$18.74\times$，其中严格单变量批量注入 \texttt{C4$\to$C5} 净提速 $1.58\times$ 且固定历史一致率 99.72\%）；（b）精确 45 例全队列端到端均时拆解（$10.77\text{ ms} = 4.90$ 草稿 $+ 0.73$ 按需图谱 $+ 0.19$ A0 锚点 $+ 4.94$ 按需 LLM/解码）；（c）单卡多客户端并发实测在主工作点 4.33\% 升级率下吞吐稳定在 $73.8$--$76.4$ 对/s（P50 恒定 $4.78$--$4.97$ ms），但单卡互斥锁在 $np=8$ 下产生 3.92 s 头阻塞尾延迟，提示生产环境宜将草稿器与复审器分卡或异步解耦（完整并发与词元投机 2$\times$2 表见补充材料第~S4 节）。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures_zh/fig07_system_efficiency_layers_zh.png}
+\caption{单张 V100 三层独立效率评测：（a）单次复审后端六阶段加速链；（b1--b2）三队列 100\% 全量实机耗时与阶段拆解；（c）100\%、主工作点 4.33\% 与高放行 0.33\% 三类并发吞吐曲线。}
+\label{fig:eff}
+\end{figure*}
+
+\subsection{知识图谱机制拆解与零复审大模型内在审计}
+表~\ref{tab:kg} 在统一冲突截断容量（\texttt{[:6]}；单侧空断言分支已修复并核验两集空侧均为 0 例）下拆解知识图谱贡献：第一，\textbf{未匹配阳性实体主导计数降误}——仅保留未匹配阳性实体的 \texttt{G3b} 将 \texttt{RadEvalX} MAE 从 \texttt{G0}（0.3098）压降至 0.2531（$p=0.0002$），并将漏报 \texttt{Cost(5)} 减半（$3.13\to 1.38$）；第二，完整 \texttt{G3} 相对 \texttt{G3b} 的六类 Macro-AP 提升（$0.6100\to 0.7830$）几乎全部由极稀有类 \texttt{LOC}（$n=2$）与 \texttt{SEV}（$n=1$）贡献（其余四类为 $0.7400\to 0.7370$），叠加 A0 先验后 \texttt{G3+A0} 达至 2$\times$2 最优 MAE（0.2396，$p=0.0280$，交互项 $p=0.4428$）、Brier（0.0939）与最高四类 AP4 点估计（0.8060）；第三，短报告上匈牙利与贪心匹配无显著差异（$+0.0013, p=0.7310$）；第四，零复审大模型的纯符号图谱信号即与真实错误强对齐（\texttt{RadEvalX} 总错 AUROC $=0.9261$、漏报 AUROC $=0.8899$；留出集总错 AUROC $=0.8961$）；第五，全量留出集 \texttt{G3} 显著优于 \texttt{G0}（$0.2094\to 0.2015, p=0.0008$），但在 96.25\% 高放行率级联层面 \texttt{G0 vs.\ G3} 不显著（$0.0604$ vs.\ $0.0600, p=0.5614$）。
+
+\begin{table}[t]
+\centering
+\caption{知识图谱机制拆解（同容量 \texttt{[:6]}）、2$\times$2 析因与零 LLM 内在审计}
+\label{tab:kg}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+图谱机制臂 / 配对比较 & MAE $\downarrow$ & AP6 $\uparrow$ & AP4$^*$ $\uparrow$ & Cost5 & 配对 $p_{\text{boot}}$ \\
+\midrule
+\texttt{G1} 词典规则 / \texttt{G2} 纯文本句差分 & 0.3294 / 0.3084 & --- & --- & --- & $0.0001$ / $0.0152$（劣于 \texttt{G3}） \\
+\texttt{G0} 无图提示（无先验基线） & 0.3098 & 0.6797 & 0.7196 & 3.126 & $+0.0373$（$p=0.0090$） \\
+\texttt{G3a} 贪心匹配（同容量 \texttt{[:6]}） & 0.2739 & 0.7819 & 0.7353 & 1.468 & $+0.0013$（$p=0.7310$, 不显著） \\
+\texttt{G3} 完整七属性匈牙利（无先验） & 0.2725 & \textbf{0.7830} & 0.7370 & 1.468 & 无先验参照 \\
+\texttt{G3b} 仅未匹配阳性实体（去属性边） & \textbf{0.2531} & 0.6100 & \textbf{0.7400} & \textbf{1.381} & $-0.0195$（$p=0.0074$） \\
+\texttt{G0+A0} / \textbf{\texttt{G3+A0}（2$\times$2 最优）} & 0.2664 / \textbf{0.2396} & 0.596 / \textbf{0.829} & 0.794 / \textbf{0.806} & 3.05 / 1.59 & $+0.0268$（$p=0.0280$；交互 $0.4428$） \\
+\midrule
+\texttt{locked\_1200} 全量 \texttt{G0$\to$G3} & 0.2094 $\to$ \textbf{0.2015} & 0.6661 & --- & 0.844 & $+0.00790$（$p=0.0008$） \\
+\texttt{locked\_1200} 级联 \texttt{G0 vs.\ G3} & 0.0604 vs.\ 0.0600 & 0.9203 & --- & 0.491 & $+0.00042$（$p=0.5614$, 不显著） \\
+\midrule
+\multicolumn{6}{l}{\emph{零复审大模型内在图谱关联（AUROC/$\rho$/AP）：}留出集总错 \textbf{0.896/0.624/0.949}；\texttt{RadEvalX} 漏报 \textbf{0.890/0.745/0.952}，总错 \textbf{0.926/0.717/0.987}。} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{1pt}
+\par\begin{minipage}{\linewidth}\scriptsize\emph{$^*$AP4 剔除极稀有类 \texttt{LOC}（$n=2$）与 \texttt{SEV}（$n=1$）；\texttt{G3+A0} 的 $p=0.0280$ 对应 MAE（AP4 $p=0.6358$）。30 项内在指标与 \texttt{Full6} vs.\ \texttt{E3a} 见补充材料第~S5 节。}\end{minipage}
+\end{table}
+
+\section{无参考正面胸片跨模态扩展}
+在 1,000 名冻结未见患者上（图~\ref{fig:cxr}、表~\ref{tab:cxr}），15k \texttt{BiomedCLIP} 医学图文融合相对纯文本将总体 AP 显著提升 $+0.0175$（$0.8735 \to 0.8911, p_{\text{boot}}=0.0020$），其中漏报 \texttt{OM AP} 跃升 $+14.04$ 百分点（$p=0.0002$）、虚假发现 \texttt{FP AP} 提升 $+4.04$ 百分点（$p=0.0002$），而位置 \texttt{LOC}（$-0.0211$）与程度 \texttt{SEV}（$-0.1342$）弱于纯文本。测试期跨患者打乱胸片使总体 AP 骤降 $0.0365$（$p=0.0002$）、\texttt{OM AP} 降 $0.1442$（$p=0.0002$），证实真实视觉依赖。反观 120 例分层开发子集，零样本 4B VLM（\texttt{MedGemma2:E4B}、\texttt{Gemma4:E4B}）在 429--441 ms 下虽达 100\% 合法 JSON，但召回率严重偏低（AP $0.731$--$0.734$、F1 $0.222$--$0.261$ vs.\ 草稿器 AP $0.9046$、F1 $0.7895$），当前提示下未形成具备成本效益的复审增益。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.93\textwidth]{figures_zh/fig08_multimodal_cxr_zh.png}
+\caption{无参考正面胸片跨模态扩展：（a）1,000 患者总体检测指标；（b）逐类视觉增量（\texttt{OM} $+14.04$ 百分点、\texttt{FP} $+4.04$ 百分点）与图像打乱负对照（$\Delta\text{AP}=+0.0365$）；（c）120 例开发子集上微调融合草稿器 vs.\ 零样本 4B VLM 边界。}
+\label{fig:cxr}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{无参考正面胸片检测结果（1,000 冻结测试集 / 120 例 VLM 切片）}
+\label{tab:cxr}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+模型方案（推理期无参考报告） & 总体 AP $\uparrow$ & AUROC $\uparrow$ & F1@0.5 $\uparrow$ & 四类 AP（OM） & 组件延迟 \\
+\midrule
+仅胸片（\texttt{BiomedCLIP} 15k） & 0.6117 & 0.5235 & 0.7500 & 0.2423 (0.325) & 6.40 ms \\
+仅文本（\texttt{BiomedBERT} 15k） & 0.8735 & 0.8046 & 0.7723 & 0.6322 (0.403) & 3.86 ms \\
+通用融合（\texttt{ConvNeXt} 15k） & 0.8777 & 0.8094 & 0.7631 & 0.5805 (0.498) & 10.49 ms \\
+\textbf{医学融合（\texttt{BiomedCLIP} 15k）} & \textbf{0.8911} & \textbf{0.8290} & \textbf{0.7841} & \textbf{0.6386 (0.544)} & \textbf{10.56 ms} \\
+\quad 测试图像随机打乱对照 & 0.8546 & 0.7933 & --- & --- (0.399) & 10.56 ms \\
+\midrule
+\emph{120 例开发子集：}微调草稿器 & 0.9046 & 0.8067 & \textbf{0.7895} & --- & 10.56 ms \\
+\texttt{MedGemma2} / \texttt{Gemma4} VLM & 0.7306 / 0.7337 & 0.581 / 0.611 & 0.222 / 0.261 & --- & 429 / 441 ms \\
+50\% 放行软集成（+MG2） & \textbf{0.9067} & \textbf{0.8139} & 0.6400 & --- & 225.3 ms$^*$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{讨论、局限性与结论}
+\textbf{适用边界与数据治理声明：}本文系统确立了宏观投机验证的边界条件：（i）同分布下，风险级联取得显著计数降误（$p=0.0070$，Holm $0.0070$）与 17.21$\times$ / 15.04$\times$ 全队列提速，其增益核心源自未见词表 \texttt{Bank B} 上的零错误误报抑制；（ii）OOD 医师集 \texttt{RadEvalX} 上冻结代理阈值发生越界（$R_+=0.0512$），且高惩罚漏报告警存在显著告警疲劳；（iii）大规模 MIMIC 实验基于第三方 Kaggle 衍生副本，来源授权与官方 PhysioNet 对齐尚未独立核验，\texttt{RadEvalX 100} 曾参与前期初筛，单正面胸片缺失 75.7\% 检查原含侧位片。后续将推进 PhysioNet 官方盲测、多种子复验、在线 OOD 重校准与困难样本 VLM 低秩微调。
+
+\textbf{完整数据与补充材料指引：}全部拓展实验流程、9 款开源模型初筛、词元级投机解码 2$\times$2 析因、非对称漏报 \texttt{Cost(5)} 与告警疲劳矩阵、全档并发压测、负向工程边界、2,800 条匿名化逐例验证记录、零 GPU 复算脚本以及 29 页中文 / 30 页英文完整长文均已归档于随附\textbf{《补充材料附件》}与公开 GitHub 仓库：\url{https://github.com/Mrapple051108/cxr-macro-speculative-verification}。
+
+\begin{thebibliography}{19}
+\bibitem{ref1} F. Yu, M. Endo, R. Krishnan, et al., ``Evaluating progress in automatic chest X-ray radiology report generation (ReXVal),'' \emph{Patterns}, vol. 4, no. 9, 2023.
+\bibitem{ref2} J. Xu et al., ``RadEval: A unified framework for radiology text evaluation,'' \emph{arXiv:2509.18030}, 2025.
+\bibitem{ref3} G. Cho et al., ``CREPE: Category-level radiology error prediction with BiomedBERT,'' HuggingFace Hub, 2025.
+\bibitem{ref4} Y. Leviathan, M. Kalman, and Y. Matias, ``Fast inference from transformers via speculative decoding,'' in \emph{Proc. ICML}, 2023, pp. 19274--19286.
+\bibitem{ref5} S. Jain et al., ``RadGraph: Extracting clinical entities and relations from radiology reports,'' in \emph{Proc. NeurIPS Datasets and Benchmarks}, 2021.
+\bibitem{ref6} Google Health AI Developer Foundations, ``MedGemma 2 Technical Model Card,'' 2026.
+\bibitem{ref7} D. Demner-Fushman et al., ``Preparing a collection of radiology examinations for distribution and retrieval (IU-Xray),'' \emph{JAMIA}, vol. 23, no. 2, pp. 304--310, 2016.
+\bibitem{ref8} S. Zhang et al., ``A multimodal biomedical foundation model trained from fifteen million image--text pairs (BiomedCLIP),'' \emph{NEJM AI}, 2025.
+\bibitem{ref9} Google Health AI Developer Foundations, ``MedSigLIP Model Card,'' 2025.
+\bibitem{ref10} Y. Geifman and R. El-Yaniv, ``Selective classification for deep neural networks,'' in \emph{Proc. NeurIPS}, 2017.
+\bibitem{ref11} H. Mozannar and D. Sontag, ``Consistent estimators for learning to defer to an expert,'' in \emph{Proc. ICML}, 2020.
+\bibitem{ref12} N. Gupta et al., ``Language model cascades: Token-level uncertainty and beyond,'' in \emph{Proc. ICLR}, 2024.
+\bibitem{ref13} A. N. Angelopoulos, S. Bates, A. Fisch, L. Lei, and T. Schuster, ``Conformal risk control,'' in \emph{Proc. ICLR}, 2024.
+\bibitem{ref14} A. N. Angelopoulos, S. Bates, E. J. Cand\`{e}s, M. I. Jordan, and L. Lei, ``Learn then test: Calibrating predictive algorithms to achieve risk control,'' \emph{JASA}, 2025.
+\bibitem{ref15} G. Gerganov et al., ``llama.cpp: LLM inference in C/C++,'' GitHub, 2023--2026.
+\bibitem{ref16} Y. Dong et al., ``XGrammar: Flexible and efficient structured generation engine for LLMs,'' in \emph{Proc. MLSys}, 2025.
+\bibitem{ref17} A. E. W. Johnson et al., ``MIMIC-CXR, a de-identified publicly available database of chest radiographs with free-text reports,'' \emph{Scientific Data}, vol. 6, no. 317, 2019.
+\bibitem{ref18} C. Guo, G. Pleiss, Y. Sun, and K. Q. Weinberger, ``On calibration of modern neural networks,'' in \emph{Proc. ICML}, 2017.
+\bibitem{ref19} A. Ostmeier et al., ``RadEvalX: Expert-annotated radiology report evaluation benchmark (v1.0.0),'' PhysioNet, 2025.
+\end{thebibliography}
+
+\end{document}
