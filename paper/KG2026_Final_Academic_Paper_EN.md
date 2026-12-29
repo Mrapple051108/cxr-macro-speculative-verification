@@ -3,6 +3,7 @@
 
 **Course Project**: *Knowledge Graphs and Cognitive Intelligence (Fall 2026)* — Open Research Track  
 **Compute Platform**: Single NVIDIA Tesla V100-SXM2-16GB · Unified Native `libllama.so` / `libmtmd.so` & PyTorch Framework  
+**Code & Reproducibility Repository**: https://github.com/Mrapple051108/cxr-macro-speculative-verification  
 
 ---
 
@@ -700,6 +701,7 @@ Future priorities include (1) official PhysioNet-authorized `MIMIC-CXR` and `ReX
 
 ### Appendix D: Reproducibility Checklist and Hyperparameter Specification
 
+- **Code & Reproducibility Repository**: https://github.com/Mrapple051108/cxr-macro-speculative-verification (includes all Python/C++ source code, 20 bilingual 300-DPI figures, anonymized `2,200 + 600` Stage 6.2 numeric verification records, and zero-GPU verification script `scripts/verify_reproducibility.py`; excludes all raw MIMIC clinical text, chest radiographs, and model weights).
 - **Hardware & Software**: Single NVIDIA Tesla V100-SXM2-16GB (CUDA 11.8), Python 3.11, PyTorch `2.7.1+cu118`, Transformers `4.57.6`, RadGraph, custom-built `llama.cpp` (`libllama.so.1.2.0` + `libmtmd.so.1.2.0`; `unified_eval` with `-fa off -c 4096 --prefix-cache`; `llama-server` with `--mmproj --reasoning-budget 0` and strict GBNF).
 - **Model Weights**: `gihuncho/crepe-biomedbert` (110M); `MedGemma2:E4B` (GGUF `5.26 GiB`, `mmproj 991.6 MB`); `Gemma4:E4B` (GGUF `5.12 GiB`, `mmproj 991.6 MB`); `Ministral-3:14B` (GGUF `8.46 GiB`); `BiomedCLIP` (ViT-B/16, `748 MB`, 150 tensors offline); `ConvNeXt-Tiny-384` (`110 MB`, 180 tensors offline).
 - **Training & Calibration Hyperparameters**:
